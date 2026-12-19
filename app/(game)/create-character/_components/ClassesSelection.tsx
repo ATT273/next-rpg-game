@@ -163,7 +163,7 @@ const ClassesSelection = ({
                   src={classes[key as keyof typeof classes].image}
                   alt={classes[key as keyof typeof classes].key}
                   height={350}
-                  className="grayscale keen-slider__slide"
+                  className="keen-slider__slide"
                 />
               ))}
             </motion.div>

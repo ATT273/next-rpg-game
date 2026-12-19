@@ -4,6 +4,7 @@ import "@/public/styles.css";
 import { Toaster } from "sonner";
 import UIProvider from "./_components/UIProvider";
 import TopMenu from "./_components/TopMenu";
+import RouteGuard from "./_components/RouteGuard";
 import RunTimeline from "@/components/layouts/run-timeline/RunTimeline";
 
 // import ThemeSong from "@/public/music/dungeon_theme_ost.mp3";
@@ -21,7 +22,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Toaster richColors position="top-center" />
         <TopMenu />
         <RunTimeline />
-        <div className="flex-1 h-full">{children}</div>
+        <div className="flex-1 h-full">
+          <RouteGuard>{children}</RouteGuard>
+        </div>
       </div>
     </UIProvider>
   );

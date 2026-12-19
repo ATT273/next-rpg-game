@@ -3,17 +3,39 @@ import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
 import { cn } from "@/lib/utils";
 import useGameStore from "@/store/store";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+import { submitScore } from "@/app/actions/session";
 
 const GameOver = () => {
   const router = useRouter();
   const score = useGameStore((state) => state.score);
   const resetPlayer = useGameStore((state) => state.resetPlayer);
   const resetScore = useGameStore((state) => state.resetScore);
+  const setPhase = useGameStore((state) => state.setPhase);
+
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedScore, setSubmittedScore] = useState<number | null>(null);
+
+  // The score is held and computed by the server; the client never sends a score
+  const handleSubmit = async () => {
+    if (isSubmitting || submittedScore !== null) return;
+    setIsSubmitting(true);
+    const res = await submitScore();
+    setIsSubmitting(false);
+    if (res.ok) {
+      setSubmittedScore(res.score);
+      toast.success("Score submitted");
+    } else {
+      toast.error(res.error);
+    }
+  };
 
   const handleRestart = () => {
     localStorage.removeItem("rpg_game");
     resetPlayer();
     resetScore();
+    setPhase("menu");
     router.push("/");
   };
 

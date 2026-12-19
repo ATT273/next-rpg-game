@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import OpenningBackGround from "@/public/images/background/back_ground.jpg";
+import OpenningBackGround from "@/public/images/background/background.webp";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,14 +11,16 @@ import { Button } from "@headlessui/react";
 export default function Home() {
   const [isContinueGame, setIsContinueGame] = useState(false);
   const router = useRouter();
-  const { updatePlayer } = useGameStore();
+  const { updatePlayer, setPhase } = useGameStore();
 
   const continueGame = () => {
+    setPhase("select-event");
     router.push("/select-event");
   };
 
   const navigateToCreatePlayer = () => {
     localStorage.removeItem("rpg_game");
+    setPhase("create");
     router.push("/create-character");
   };
 
@@ -45,9 +47,9 @@ export default function Home() {
         <Button className="bg-white rounded-md h-[3em] w-36 p-2 cursor-pointer" onClick={navigateToCreatePlayer}>
           New Game
         </Button>
-        {/* <Link href="/high-score">
+        <Link href="/high-score">
           <Button className="bg-white rounded-md h-[3em] w-36 p-2 cursor-pointer">High scores</Button>
-        </Link> */}
+        </Link>
         {/* <a href={feedbackLink} target='_blank' className='send-feedback'>Đóng góp ý kiến</a> */}
       </div>
       <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-white text-xl">version 0.0.1</div>

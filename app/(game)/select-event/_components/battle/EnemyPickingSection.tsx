@@ -5,6 +5,9 @@ import useGameStore from "@/store/store";
 import { Enemy } from "@/types/enemy";
 import EventCard from "../EventCard";
 import useTimelineStore from "@/store/timeline-store";
+import { toast } from "sonner";
+import { pickEnemy } from "@/app/actions/session";
+import { RunConfig } from "@/data/run-config";
 
 interface Props {
   onSelect: () => void;
@@ -15,6 +18,8 @@ const EnemyPickingSection = ({ onSelect }: Props) => {
   const { player, selectEnemy } = useGameStore();
   const { getRandomEnemies, getRandomBoss } = useEnemy();
   const stageData = useTimelineStore((state) => state.stageData);
+  const currentStage = useTimelineStore((state) => state.currentStage);
+  const [isPicking, setIsPicking] = useState(false);
 
   useEffect(() => {
     if (stageData?.isBoss) {
@@ -26,7 +31,12 @@ const EnemyPickingSection = ({ onSelect }: Props) => {
     }
   }, []);
 
-  const handleSelect = (enemy: Enemy) => {
+  const handleSelect = async (enemy: Enemy) => {
+    if (isPicking) return;
+    setIsPicking(true);
+    // The server records the picked enemy (checked against the stage pointer it keeps)
+    const res = await pickEnemy(RunConfig.id, currentStage, enemy.key);
+    if (!res.ok) toast.error(`Score tracking: ${res.error}`);
     selectEnemy(enemy.key);
     onSelect();
   };

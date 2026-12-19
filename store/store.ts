@@ -5,7 +5,11 @@ import { IShopItem } from "@/types/shop";
 import player_img from "@/public/images/player/player.png";
 import { initialPlayer } from "@/data/data";
 
+export type GamePhase = "menu" | "create" | "select-event" | "battle" | "game-over";
+
 interface Store {
+  phase: GamePhase;
+  setPhase: (phase: GamePhase) => void;
   player: Player;
   score: number;
   selectedEnemy: string;
@@ -26,6 +30,8 @@ interface Store {
 }
 
 const useGameStore = create<Store>()((set) => ({
+  phase: "menu",
+  setPhase: (phase: GamePhase) => set({ phase }),
   player: {
     type: "player",
     name: "",

@@ -33,6 +33,7 @@ import useSkill from "@/hooks/use-skill";
 import { SkillDefinition } from "@/types/player";
 import { classes } from "@/data/classes";
 import { BattleTimeline } from "@/types/battle-timeline";
+import { reportWin } from "@/app/actions/session";
 
 const APP_ENV = process.env.NEXT_PUBLIC_ENVIRONMENT;
 const BattleScreen = () => {
@@ -41,7 +42,7 @@ const BattleScreen = () => {
   const { setCurrentStage, setStageData } = useTimelineStore();
   const currentStage = useTimelineStore((state) => state.currentStage);
 
-  const { player: playerStore, selectedEnemy, updatePlayer, setScore, setSkillLevelData } = useGameStore();
+  const { player: playerStore, selectedEnemy, updatePlayer, setScore, setSkillLevelData, setPhase } = useGameStore();
   const { getRandomItemByRarity } = useShop();
   const { convertSkillsToRuntime } = useSkill();
 
@@ -159,10 +160,21 @@ const BattleScreen = () => {
     }));
   };
 
-  const handleEndMatch = () => {
+  const handleEndMatch = async () => {
     if (state.matchResult === WIN_CONDITION_STATUS.LOSE) {
+      setPhase("game-over");
       router.push("/game-over");
       return;
+    }
+
+    // Hide the Next button right away to avoid double clicks while waiting for the server
+    setState((prevState) => ({ ...prevState, showNextBtn: false }));
+    // The server computes the score (from the enemy sent via pickEnemy); the client only displays the result
+    const win = await reportWin();
+    if (win.ok) {
+      setScore(win.gained);
+    } else {
+      toast.error(`Score not counted: ${win.error}`);
     }
 
     const finalEnemy = battleTimeline?.events.at(-1)?.enemySnapshot ?? enemy;
@@ -179,16 +191,14 @@ const BattleScreen = () => {
       _player.skillPoints += 1;
     }
 
-    setScore(finalEnemy.score);
-
     updatePlayer(_player);
-    setState((prevState) => ({ ...prevState, showNextBtn: false }));
     const nextStage = currentStage + 1;
 
     setCurrentStage(nextStage);
     const nextStageData = getStageData(nextStage);
     setStageData(nextStageData);
 
+    setPhase("select-event");
     router.push("/select-event");
   };
 
