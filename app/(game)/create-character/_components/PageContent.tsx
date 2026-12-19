@@ -9,18 +9,25 @@ import { useRouter } from "next/navigation";
 import useTimelineStore from "@/store/timeline-store";
 import { getStageData } from "@/hooks/use-game";
 import { Stats } from "@/types/player";
+import { toast } from "sonner";
+import { startSession } from "@/app/actions/session";
 
 const PageContent = () => {
   const { step, creatingPlayer, handleUpdatePlayer, handlePrevStep } = useCreateCharacterContext();
   const router = useRouter();
-  const { createPlayer } = useGameStore();
+  const { createPlayer, setPhase } = useGameStore();
   const { setCurrentStage, setStageData } = useTimelineStore();
-  const handleCreatePlayer = (finalStats: Stats) => {
+  const handleCreatePlayer = async (finalStats: Stats) => {
+    // The server creates a session to track progress and compute the score (the client never sends a score)
+    const res = await startSession(creatingPlayer.name, creatingPlayer.plClass);
+    if (!res.ok) toast.error(`Score tracking unavailable: ${res.error}`);
+
     createPlayer({ ...creatingPlayer, stats: finalStats });
     const stageData = getStageData(0);
     setCurrentStage(0);
     setStageData(stageData);
 
+    setPhase("select-event");
     router.push("/select-event");
   };
 

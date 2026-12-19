@@ -47,6 +47,12 @@ export const RunConfig: RunConfigType = {
   ],
 };
 
+/** Registry of all runs (maps). The server only accepts ids listed here. */
+export const RUN_CONFIGS: Record<string, RunConfigType> = {
+  [RunConfig.id]: RunConfig,
+};
+export const FIRST_RUN_CONFIG_ID = RunConfig.id;
+
 export const StageConfigTypes = {
   battle: "battle",
   shop: "shop",

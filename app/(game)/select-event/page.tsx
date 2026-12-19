@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import useGameStore from "@/store/store";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,9 @@ import ShopSection from "./_components/shop/ShopSection";
 import ForgeSection from "./_components/forge/ForgeSection";
 import { RunConfig } from "@/data/run-config";
 import Link from "next/link";
+import { Button } from "@headlessui/react";
+import { toast } from "sonner";
+import { submitScore } from "@/app/actions/session";
 
 const APP_ENV = process.env.NEXT_PUBLIC_ENVIRONMENT;
 
@@ -17,7 +20,9 @@ const SelectEvents = () => {
   const router = useRouter();
 
   const { currentStage, stageData, setStageData } = useTimelineStore();
-  const { player } = useGameStore();
+  const { player, setPhase } = useGameStore();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSubmitted, setIsSubmitted] = useState(false);
 
   const mainTitle = useMemo(() => {
     if (stageData?.type == "battle") return "Choose your opponent";
@@ -32,11 +37,26 @@ const SelectEvents = () => {
   }, [currentStage]);
 
   const onSelectBattle = () => {
+    setPhase("battle");
     router.push("/battle");
   };
 
   const onSelectShop = () => {
     router.push("/shop");
+  };
+
+  const handleSubmitScore = async () => {
+    if (isSubmitting || isSubmitted) return;
+    setIsSubmitting(true);
+    // The score is held by the server; the client never sends a score
+    const res = await submitScore();
+    setIsSubmitting(false);
+    if (res.ok) {
+      setIsSubmitted(true);
+      toast.success(`Score submitted: ${res.score}`);
+    } else {
+      toast.error(res.error);
+    }
   };
 
   const debugInfo = () => {
@@ -67,6 +87,9 @@ const SelectEvents = () => {
           </Link>{" "}
           here{" "}
         </p>
+        <Button onClick={handleSubmitScore} disabled={isSubmitting || isSubmitted}>
+          {isSubmitted ? "Score submitted" : "Submit High score"}
+        </Button>
       </div>
     );
   };
