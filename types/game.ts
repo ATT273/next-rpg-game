@@ -3,6 +3,7 @@ export interface RunConfigType {
   name: string;
   stages: StageConfig[];
   minLevel: number;
+  background: string;
 }
 
 export interface StageConfig {

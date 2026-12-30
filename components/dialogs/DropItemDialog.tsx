@@ -1,5 +1,7 @@
 import { useSkillContext } from "@/app/(game)/_components/SkillProvider";
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
+import { buttonClass } from "@/constants/css.constants";
+import { RARITY_DATA } from "@/constants/items.constants";
+import { cn } from "@/lib/utils";
 import { IShopItem } from "@/types/shop";
 import { Dialog, DialogPanel, DialogTitle, DialogBackdrop, Button } from "@headlessui/react";
 import ItemImageBlock from "../shared/ItemImageBlock";
@@ -10,9 +12,22 @@ interface DropItemDialogProps {
   setIsOpen: (value: boolean) => void;
   handleLeave: () => void;
   handleTake: () => void;
+  /** Current inventory size, to warn when there is no room for the item */
+  inventoryCount?: number;
+  inventoryMax?: number;
 }
-const DropItemDialog = ({ item, isOpen, setIsOpen, handleLeave, handleTake }: DropItemDialogProps) => {
+const DropItemDialog = ({
+  item,
+  isOpen,
+  setIsOpen,
+  handleLeave,
+  handleTake,
+  inventoryCount,
+  inventoryMax = 6,
+}: DropItemDialogProps) => {
   const { allSkillsMap } = useSkillContext();
+  const rarity = RARITY_DATA[item.rarity];
+  const isInventoryFull = inventoryCount !== undefined && inventoryCount >= inventoryMax;
 
   const renderStats = (item: IShopItem) => {
     let stats = [];
@@ -29,17 +44,25 @@ const DropItemDialog = ({ item, isOpen, setIsOpen, handleLeave, handleTake }: Dr
   };
   return (
     <Dialog open={isOpen} onClose={() => setIsOpen(false)} className="relative z-50" as="div">
-      <DialogBackdrop className="fixed inset-0 bg-black/30" />
+      <DialogBackdrop className="fixed inset-0 bg-black/40" />
       <div className="fixed inset-0 flex w-screen items-center justify-center p-4">
-        <DialogPanel className="max-w-lg space-y-4 bg-white p-12 shadow-lg rounded-md">
-          <DialogTitle className="font-bold text-lg">Drop item</DialogTitle>
+        <DialogPanel className="frame-card panel-bg w-full max-w-sm space-y-4 p-8 shadow-2xl">
+          <DialogTitle className="text-center text-xl font-bold">Drop item</DialogTitle>
           <div className="w-full flex flex-col gap-4 justify-center items-center">
-            <p>{item.name}</p>
+            <p className="text-lg font-semibold">{item.name}</p>
+            <p className={cn("text-sm font-semibold uppercase tracking-wide", rarity?.textColor)}>
+              {rarity?.label ?? item.rarity}
+            </p>
             <ItemImageBlock item={item} />
             <div>
               <p>
                 <span className="font-semibold">Price: </span>
                 {item.price} 🪙
+              </p>
+              <p>
+                <span className="font-semibold">Item level: </span>
+                {item.itemLevel}
+                {item.lvlRequired > 1 && <span> (requires player Lvl {item.lvlRequired})</span>}
               </p>
               {Object.keys(item.stats).length > 0 && (
                 <div>
@@ -57,19 +80,20 @@ const DropItemDialog = ({ item, isOpen, setIsOpen, handleLeave, handleTake }: Dr
                   </ul>
                 </div>
               )}
+              {item.description && <p className="mt-2 italic max-w-xs">{item.description}</p>}
             </div>
+            {inventoryCount !== undefined && (
+              <p className={cn("text-sm", isInventoryFull ? "text-red-700 font-semibold" : "text-stone-600")}>
+                Inventory {inventoryCount}/{inventoryMax}
+                {isInventoryFull && " - full, drop an item to take this one"}
+              </p>
+            )}
           </div>
           <div className="w-full flex gap-4 justify-center">
-            <Button
-              className={`${DEFAULT_BUTTON_CLASSES} px-6 py-2 bg-neutral-200 hover:bg-neutral-300 rounded-md`}
-              onClick={handleLeave}
-            >
+            <Button className={buttonClass("secondary", "md")} onClick={handleLeave}>
               Leave
             </Button>
-            <Button
-              className={`${DEFAULT_BUTTON_CLASSES} px-6 py-2 bg-slate-900 text-white rounded-md`}
-              onClick={handleTake}
-            >
+            <Button className={buttonClass("primary", "md")} onClick={handleTake}>
               Take
             </Button>
           </div>

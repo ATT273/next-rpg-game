@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import useGameStore from "@/store/store";
 import { Button } from "@headlessui/react";
+import { buttonClass } from "@/constants/css.constants";
 
 export default function Home() {
   const [isContinueGame, setIsContinueGame] = useState(false);
@@ -40,15 +41,15 @@ export default function Home() {
       <Image src={OpenningBackGround} className="h-full w-full" alt="bg-img" />
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col gap-2 text-2xl">
         {isContinueGame && (
-          <Button className="bg-white rounded-md h-[3em] w-36 p-2 cursor-pointer" onClick={continueGame}>
+          <Button className={buttonClass("primary", "md", "w-44")} onClick={continueGame}>
             Continue
           </Button>
         )}
-        <Button className="bg-white rounded-md h-[3em] w-36 p-2 cursor-pointer" onClick={navigateToCreatePlayer}>
+        <Button className={buttonClass("primary", "md", "w-44")} onClick={navigateToCreatePlayer}>
           New Game
         </Button>
         <Link href="/high-score">
-          <Button className="bg-white rounded-md h-[3em] w-36 p-2 cursor-pointer">High scores</Button>
+          <Button className={buttonClass("primary", "md", "w-44")}>High scores</Button>
         </Link>
         {/* <a href={feedbackLink} target='_blank' className='send-feedback'>Đóng góp ý kiến</a> */}
       </div>

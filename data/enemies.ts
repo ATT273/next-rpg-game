@@ -1,7 +1,8 @@
-import { Enemy } from "@/types/enemy";
+import { EnemyDefinition } from "@/types/enemy";
 import { ItemRarity } from "@/types/shop";
+import { SKILL_TARGET } from "./data";
 
-const enemies: Enemy[] = [
+const enemies: EnemyDefinition[] = [
   {
     type: "com",
     key: "tiger",
@@ -34,7 +35,21 @@ const enemies: Enemy[] = [
     },
     buffStats: [],
     items: [],
-    skills: [],
+    skills: [
+      {
+        key: "tiger_roar",
+        name: "Tiger Roar",
+        level: 1,
+        target: SKILL_TARGET.SELF,
+        cost: [10, 10, 10],
+        effects: [{ stats: "atk", value: [3, 5, 7] }],
+        duration: [3, 3, 3],
+        description: "It roars and calling the strength upon it body.",
+        image: "/images/enemies/tiger_roar.webp",
+        trigger: { type: ["on_battle_start"], threshHold: 0 },
+        priority: 0,
+      },
+    ],
   },
   {
     type: "com",
@@ -67,7 +82,21 @@ const enemies: Enemy[] = [
     },
     buffStats: [],
     items: [],
-    skills: [],
+    skills: [
+      {
+        key: "brutal_smash",
+        name: "Brutal Smash",
+        level: 1,
+        target: SKILL_TARGET.ENEMY,
+        cost: [10, 10, 10],
+        effects: [{ stats: "hp", value: [5, 10, 15] }],
+        duration: false,
+        description: "Smash his axe so hard. It breaks the ground.",
+        image: "/images/enemies/brutal_smash.webp",
+        trigger: { type: ["on_battle_start"], threshHold: 0 },
+        priority: 0,
+      },
+    ],
   },
   {
     type: "com",
@@ -100,7 +129,22 @@ const enemies: Enemy[] = [
     },
     buffStats: [],
     items: [],
-    skills: [],
+    skills: [
+      {
+        key: "dragon_breath",
+        name: "Dragon Breath",
+        type: "magical",
+        level: 1,
+        target: SKILL_TARGET.ENEMY,
+        cost: [10, 10, 10],
+        effects: [{ stats: "hp", value: [-30, -35, -40] }],
+        duration: false,
+        description: "A wave of fire every third turn.",
+        image: "/images/classes/fire_breath.webp",
+        trigger: { type: ["every_n_turn"], threshHold: 3 },
+        priority: 0,
+      },
+    ],
   },
   {
     type: "com",
@@ -166,7 +210,22 @@ const enemies: Enemy[] = [
     },
     buffStats: [],
     items: [],
-    skills: [],
+    skills: [
+      {
+        key: "poison_fangs",
+        name: "Poison Fangs",
+        type: "physical",
+        level: 1,
+        target: SKILL_TARGET.ENEMY,
+        cost: [5, 5, 5],
+        effects: [{ stats: "hp", value: [-8, -10, -12] }],
+        duration: false,
+        description: "A venomous strike every other turn.",
+        image: "/images/enemies/poison_fangs.webp",
+        trigger: { type: ["every_n_turn"], threshHold: 2 },
+        priority: 0,
+      },
+    ],
   },
   {
     type: "com",

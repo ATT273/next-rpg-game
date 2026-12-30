@@ -12,7 +12,7 @@ import BasicStats from "./BasicStats";
 import useGameStore from "@/store/store";
 import SkillTreeDialog from "@/components/dialogs/SkillTreeDialog";
 import { Button } from "@headlessui/react";
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
+import { buttonClass } from "@/constants/css.constants";
 import "keen-slider/keen-slider.min.css";
 import { useKeenSlider } from "keen-slider/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -56,6 +56,17 @@ const ClassesSelection = ({
     [
       // add plugins here
     ],
+  );
+
+  // While creating a character the skill numbers use the selected class' base stats (no items yet)
+  const classCaster = useMemo(
+    () => ({
+      ...creatingPlayer,
+      stats: { ...classes[classKeys[currentSlide] as keyof typeof classes].stats },
+      items: [],
+      buffStats: [],
+    }),
+    [creatingPlayer, currentSlide],
   );
 
   const skillsTree: Map<string, SkillTreeNodeType[]> = useMemo(() => {
@@ -154,68 +165,78 @@ const ClassesSelection = ({
       transition={{ duration: 0.5 }}
     >
       <div className="w-full">
-        <div className="relative max-w-88 m-auto mb-5 overflow-hidden">
-          <div ref={sliderRef} className="keen-slider bg-red-400">
-            <motion.div className="relative flex flex-nowrap ">
-              {classKeys.map((key, index) => (
-                <Image
-                  key={key}
-                  src={classes[key as keyof typeof classes].image}
-                  alt={classes[key as keyof typeof classes].key}
-                  height={350}
-                  className="keen-slider__slide"
-                />
-              ))}
-            </motion.div>
+        <div className="relative max-w-88 m-auto mb-5">
+          <div className="frame-overlay relative overflow-hidden p-[5px]">
+            <div ref={sliderRef} className="keen-slider bg-red-400">
+              <motion.div className="relative flex flex-nowrap ">
+                {classKeys.map((key, index) => (
+                  <Image
+                    key={key}
+                    src={classes[key as keyof typeof classes].image}
+                    alt={classes[key as keyof typeof classes].key}
+                    height={350}
+                    className="keen-slider__slide"
+                  />
+                ))}
+              </motion.div>
+            </div>
           </div>
           {loaded && instanceRef.current && (
             <>
               <Button
-                className={`absolute top-1/2 left-0 -translate-y-1/2 translate-x-1 cursor-pointer text-neutral-50 ${
-                  currentSlide === 0 ? "text-neutral-500" : ""
-                }`}
+                aria-label="Previous class"
+                className={buttonClass(
+                  "iron",
+                  "icon",
+                  "absolute top-1/2 -translate-y-1/2 left-1 md:left-auto md:right-full md:mr-3",
+                )}
                 onClick={(e) => {
                   e.stopPropagation();
                   instanceRef.current?.prev();
                 }}
                 disabled={currentSlide === 0}
               >
-                <ChevronLeft className="size-10" />
+                <ChevronLeft className="size-6" />
               </Button>
               <Button
-                className={`absolute top-1/2 right-0 -translate-y-1/2 -translate-x-1 cursor-pointer text-neutral-50 ${
-                  currentSlide === instanceRef.current.track.details.slides.length - 1 ? "text-neutral-500" : ""
-                }`}
+                aria-label="Next class"
+                className={buttonClass(
+                  "iron",
+                  "icon",
+                  "absolute top-1/2 -translate-y-1/2 right-1 md:right-auto md:left-full md:ml-3",
+                )}
                 onClick={(e) => {
                   e.stopPropagation();
                   instanceRef.current?.next();
                 }}
                 disabled={currentSlide === instanceRef.current.track.details.slides.length - 1}
               >
-                <ChevronRight className="size-10" />
+                <ChevronRight className="size-6" />
               </Button>
             </>
           )}
         </div>
-        <div className="flex flex-col gap-2 justify-center items-center text-slate-900 mb-4">
-          <BasicStats activeClass={currentSlide} />
+        <div className="flex flex-col gap-2 justify-center items-center text-stone-900 mb-4">
+          <div className="frame-card panel-bg">
+            <BasicStats activeClass={currentSlide} />
+          </div>
           {creatingPlayer.skills.length > 0 ? (
-            <div className="p-4 w-2/3 md:w-1/3 text-left border-2 border-slate-600 rounded-md">
+            <div className="frame-card panel-bg p-4 w-2/3 md:w-1/3 text-left">
               {creatingPlayer.skills.map((skill) => (
                 <div key={skill.key}>
                   <p className="text-lg font-bold">{skill.name}</p>
                   <p>
-                    <span className="text-slate-500">Type:</span> {skill.type}
+                    <span className="text-stone-600">Type:</span> {skill.type}
                   </p>
                   <p>
-                    <span className="text-slate-500">Cost:</span> {skill.cost}
+                    <span className="text-stone-600">Cost:</span> {skill.cost}
                   </p>
                   <div className="flex gap-4">
                     <p>
-                      <span className="text-slate-500">Target:</span> {skill.target}
+                      <span className="text-stone-600">Target:</span> {skill.target}
                     </p>
                     <p>
-                      <span className="text-slate-500">Effects:</span>{" "}
+                      <span className="text-stone-600">Effects:</span>{" "}
                       {skill.effects.map((effect) => effect.stats + ": " + effect.value).join(", ")}
                     </p>
                   </div>
@@ -223,14 +244,9 @@ const ClassesSelection = ({
               ))}
             </div>
           ) : (
-            <div className="p-4 w-1/3 text-center border-2 border-slate-600 rounded-md text-gray-500">
-              No skills selected
-            </div>
+            <div className="frame-card panel-bg p-4 w-2/3 md:w-1/3 text-center text-stone-600">No skills selected</div>
           )}
-          <Button
-            className={`${DEFAULT_BUTTON_CLASSES} text-lg text-neutral-500 hover:text-neutral-900`}
-            onClick={() => setIsOpen(true)}
-          >
+          <Button className={buttonClass("iron", "md")} onClick={() => setIsOpen(true)}>
             {creatingPlayer.skills.length > 0 ? "Change skill" : "Select skill"}
           </Button>
         </div>
@@ -240,6 +256,7 @@ const ClassesSelection = ({
           skillPoints={skillPoints}
           currentSkillTree={currentSkillTree}
           skillLevelData={tempSkillLevelData}
+          caster={classCaster}
           handleCloseSkillDialog={handleCloseSkillDialog}
           handleConfirmSkillSelection={handleConfirmSkillSelection}
           handleDecreaseLevel={handleDecreaseLevel}
@@ -248,11 +265,7 @@ const ClassesSelection = ({
       </div>
       <p className="text-red-500 text-center">{errors.error}</p>
       <div className="flex gap-2 justify-center">
-        <Button
-          type="submit"
-          className={`${DEFAULT_BUTTON_CLASSES} px-4 py-2 text-xl bg-neutral-200 hover:bg-neutral-300 rounded-md`}
-          onClick={handleNextStep}
-        >
+        <Button type="submit" className={buttonClass("crimson", "lg")} onClick={handleNextStep}>
           Next
         </Button>
       </div>

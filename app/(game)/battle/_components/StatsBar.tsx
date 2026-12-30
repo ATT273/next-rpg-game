@@ -4,20 +4,11 @@ interface Props {
 }
 function StatsBar(props: Props) {
   const { stat, maxStat } = props;
+  const percent = maxStat > 0 ? Math.min(100, Math.max(0, (stat / maxStat) * 100)) : 0;
 
   return (
-    <div style={{ position: "relative" }}>
-      <div className="w-37.5 h-3.75 bg-stone-300 rounded-full"></div>
-      <div
-        style={{
-          height: "15px",
-          width: `${(stat / maxStat) * 150}px`,
-          position: "absolute",
-          top: "0px",
-          left: "0px",
-        }}
-        className="rounded-full bg-stone-700"
-      ></div>
+    <div className="relative h-2.5 w-37.5 rounded-full bg-stone-300">
+      <div className="absolute left-0 top-0 h-full rounded-full bg-stone-700" style={{ width: `${percent}%` }} />
     </div>
   );
 }

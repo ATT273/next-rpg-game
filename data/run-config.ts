@@ -3,6 +3,7 @@ import { RunConfigType } from "@/types/game";
 export const RunConfig: RunConfigType = {
   id: "beginner-run",
   name: "The beginning",
+  background: "/images/background/beginner_run_bg.webp",
   minLevel: 1,
   stages: [
     {
@@ -58,4 +59,3 @@ export const StageConfigTypes = {
   shop: "shop",
   forge: "forge",
 } as const;
-

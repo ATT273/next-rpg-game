@@ -1,5 +1,5 @@
 "use client";
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
+import { buttonClass } from "@/constants/css.constants";
 import { cn } from "@/lib/utils";
 import useGameStore from "@/store/store";
 import { useRouter } from "next/navigation";
@@ -43,12 +43,18 @@ const GameOver = () => {
     <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2">
       <h1 className="text-3xl font-bold mb-2">Game Over</h1>
       <p className="text-xl">Score: {score}</p>
-      <button
-        className={cn("w-[6em] h-[3em] rounded-md bg-slate-900 text-slate-200", DEFAULT_BUTTON_CLASSES)}
-        onClick={handleRestart}
-      >
-        Restart
-      </button>
+      <div className="flex gap-2">
+        <button
+          className={buttonClass("success", "md", "min-w-32")}
+          onClick={handleSubmit}
+          disabled={isSubmitting || submittedScore !== null}
+        >
+          {submittedScore !== null ? "Score submitted" : isSubmitting ? "Submitting..." : "Submit score"}
+        </button>
+        <button className={buttonClass("primary", "md", "min-w-32")} onClick={handleRestart}>
+          Restart
+        </button>
+      </div>
     </div>
   );
 };

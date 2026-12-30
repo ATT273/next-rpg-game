@@ -1,63 +1,28 @@
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
-import React, { useEffect, useState } from "react";
+import { buttonClass } from "@/constants/css.constants";
 
-const intro = {
-  transition: "all 500ms ease-out",
-};
+interface PopUpProps {
+  title: string;
+  content?: string;
+  display?: string;
+  renderButtons?: boolean;
+  renderInfo?: boolean;
+  handleReady: () => void;
+}
 
-const defaultSize = {
-  width: "100px",
-  height: "100px",
-};
-
-const bigSize = {
-  width: "300px",
-  height: "200px",
-};
-const PopUp = (props: any) => {
-  const { display, title, renderButtons, renderInfo, size } = props;
-  const [popupSize, setPopupSize] = useState(bigSize);
-  useEffect(() => {
-    if (size === "big") {
-      setPopupSize(bigSize);
-    } else {
-      setPopupSize(defaultSize);
-    }
-  }, [size]);
-
-  const renderPopUpButtons = () => {
-    return (
-      <div>
-        <button className={`${DEFAULT_BUTTON_CLASSES} p-2`} onClick={handleReady}>
-          READY!
-        </button>
-      </div>
-    );
-  };
-
-  const renderPopUpInfo = () => {
-    const { content } = props;
-    return (
-      <div>
-        <div className="font-semibold text-lg">{content}</div>
-      </div>
-    );
-  };
-
-  const handleReady = () => {
-    props.handleReady();
-  };
+const PopUp = ({ title, content, display, renderButtons, renderInfo, handleReady }: PopUpProps) => {
   return (
     <div
-      className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-slate-200 shadow-md"
-      style={{ ...intro, ...popupSize, display: display }}
+      className="frame-card panel-bg absolute top-1/2 left-1/2 w-[min(28rem,90%)] -translate-x-1/2 -translate-y-1/2 shadow-2xl shadow-black/50"
+      style={{ display }}
     >
-      <div className="flex flex-col justify-center items-center p-5 gap-5">
-        <h3 className="font-bold text-xl">{title}</h3>
-        <div className="flex flex-col gap-3 justify-center items-center">
-          {renderInfo && renderPopUpInfo()}
-          {renderButtons && renderPopUpButtons()}
-        </div>
+      <div className="flex flex-col items-center gap-4 p-4 text-center">
+        <h3 className="w-full border-b border-black/20 pb-2 text-3xl font-bold">{title}</h3>
+        {renderInfo && <p className="text-2xl">{content}</p>}
+        {renderButtons && (
+          <button className={buttonClass("crimson", "lg", "min-w-40")} onClick={handleReady}>
+            READY!
+          </button>
+        )}
       </div>
     </div>
   );

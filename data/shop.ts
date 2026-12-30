@@ -5,7 +5,9 @@ const shops: IShopConfig[] = [
     id: 1,
     name: "Igor - Blacksmith",
     quotes: "I'm a blacksmith, I make weapons and armor.",
-    image: "/images/shops/igor_blacksmith.webp",
+    description:
+      "A gruff veteran who traded his hammer for a stall at the crossroads. Igor forges sturdy blades, shields and armor, and sells to anyone with enough gold.",
+    image: "/images/shops/igor_smith.webp",
     items: [
       { key: "rusty_sword", price: 10, qty: 1 },
       { key: "iron_axe", price: 5, qty: 1 },
@@ -24,6 +26,8 @@ const shops: IShopConfig[] = [
     id: 2,
     name: "Melina - Enchanter",
     quotes: "I'm an enchantress, I can enchant items.",
+    description:
+      "A wandering enchantress who trades in wands, tomes and enchanted cloaks. Melina's wares carry spells that unlock new skills.",
     image: "/images/shops/melina_enchantress.webp",
     items: [
       { key: "oak_wand", price: 5, qty: 1 },

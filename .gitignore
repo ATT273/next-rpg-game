@@ -41,3 +41,6 @@ next-env.d.ts
 .env.local
 # prisma client
 /app/generated/
+
+# Others
+NOTES.md

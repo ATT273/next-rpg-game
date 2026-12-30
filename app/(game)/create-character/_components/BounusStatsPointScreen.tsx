@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Stats } from "@/types/player";
 import { classes } from "@/data/classes";
 import StatAdjustmentButton from "@/app/(game)/create-character/_components/StatAdjustmentButton";
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
+import { buttonClass } from "@/constants/css.constants";
 
 const initialState: Stats = {
   hp: 100,
@@ -78,7 +78,7 @@ const BounusStatsPointScreen = ({
       </h4>
       {statsState ? (
         <div className="p-3 mb-5 flex flex-col gap-3">
-          <div className="flex gap-5 justify-center items-center text-slate-900">
+          <div className="flex gap-5 justify-center items-center text-stone-900">
             <p className="text-xl font-bold min-w-24">Hp: {statsState.hp}</p>
             <StatAdjustmentButton
               disabledAdd={points === 0}
@@ -88,7 +88,7 @@ const BounusStatsPointScreen = ({
               handleSubtractPoint={() => handleSubtractPoint("hp")}
             />
           </div>
-          <div className="flex gap-5 justify-center items-center text-slate-900">
+          <div className="flex gap-5 justify-center items-center text-stone-900">
             <p className="text-xl font-bold min-w-24">Atk: {statsState.atk}</p>
             <StatAdjustmentButton
               disabledAdd={points === 0}
@@ -98,7 +98,7 @@ const BounusStatsPointScreen = ({
               handleSubtractPoint={() => handleSubtractPoint("atk")}
             />
           </div>
-          <div className="flex gap-5 justify-center items-center text-slate-900">
+          <div className="flex gap-5 justify-center items-center text-stone-900">
             <p className="text-xl font-bold min-w-24">Def: {statsState.def}</p>
             <StatAdjustmentButton
               disabledAdd={points === 0}
@@ -108,7 +108,7 @@ const BounusStatsPointScreen = ({
               handleSubtractPoint={() => handleSubtractPoint("def")}
             />
           </div>
-          <div className="flex gap-5 justify-center items-center text-slate-900">
+          <div className="flex gap-5 justify-center items-center text-stone-900">
             <p className="text-xl font-bold min-w-24">Int: {statsState.int}</p>
             <StatAdjustmentButton
               disabledAdd={points === 0}
@@ -118,7 +118,7 @@ const BounusStatsPointScreen = ({
               handleSubtractPoint={() => handleSubtractPoint("int")}
             />
           </div>
-          <div className="flex gap-5 justify-center items-center text-slate-900 text-xl font-bold">
+          <div className="flex gap-5 justify-center items-center text-stone-900 text-xl font-bold">
             <p className="text-xl font-bold min-w-24">Spd: {statsState.spd}</p>
             <StatAdjustmentButton
               disabledAdd={points === 0}
@@ -134,15 +134,14 @@ const BounusStatsPointScreen = ({
       )}
       <div className="flex gap-3">
         <button
-          className={`${DEFAULT_BUTTON_CLASSES} p-2 border-transparent border hover:border-neutral-300`}
+          className={buttonClass("iron", "md")}
           onClick={handlePrevStep}
-          style={{ marginRight: "10px" }}
         >
           Back
         </button>
         <button
           type="submit"
-          className={`${DEFAULT_BUTTON_CLASSES} bg-neutral-300 hover:bg-neutral-400 p-2`}
+          className={buttonClass("crimson", "md")}
           onClick={handleCreate}
         >
           Finish

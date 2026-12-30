@@ -14,7 +14,7 @@ const IngameMenu = () => {
   return (
     <div className="flex flex-col h-full gap-2">
       <div
-        className="p-3 w-full text-center cursor-pointer hover:bg-neutral-100"
+        className="p-3 w-full text-center cursor-pointer hover:bg-stone-900/10"
         onClick={() => {
           setShowRightSidebar(!showRightSidebar);
           setOpen(false);
@@ -23,7 +23,7 @@ const IngameMenu = () => {
         Resume
       </div>
       <div
-        className="p-3 w-full text-center cursor-pointer hover:bg-neutral-100"
+        className="p-3 w-full text-center cursor-pointer hover:bg-stone-900/10"
         onClick={() => {
           setOpen(false);
           setPhase("menu");

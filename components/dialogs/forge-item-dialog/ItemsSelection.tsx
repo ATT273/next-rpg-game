@@ -54,14 +54,14 @@ const ItemsSelection = ({
       <div className="flex gap-4 items-center">
         <div
           className={cn(
-            "relative size-28 border-2 border-zinc-300",
+            "relative size-28 border-2 border-stone-300",
             isFirstSlotOccupied && (RARITY_DATA[itemsToForge[0].rarity]?.borderColor ?? "border-amber-300")
           )}
         >
           {isFirstSlotOccupied && (
             <span
               role="button"
-              className="absolute top-0 right-0 p-1 translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-white border border-red-500 text-red-500"
+              className="absolute top-0 right-0 p-1 translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-parchment border border-red-500 text-red-500"
               onClick={() => onRemoveForgeItem(itemsToForge[0].instanceId)}
             >
               <X className="size-5" />
@@ -78,18 +78,18 @@ const ItemsSelection = ({
           strokeColor="#1e293b"
           disabled={itemsToForge.length < 2 || !canAffordForge}
         >
-          <Anvil className="size-8 text-zinc-500" />
+          <Anvil className="size-8 text-stone-600" />
         </HoldButton>
         <div
           className={cn(
-            "relative size-28 border-2 border-zinc-300",
+            "relative size-28 border-2 border-stone-300",
             isSecondSlotOccupied && (RARITY_DATA[itemsToForge[1].rarity]?.borderColor ?? "border-amber-300")
           )}
         >
           {isSecondSlotOccupied && (
             <span
               role="button"
-              className="absolute top-0 right-0 p-1 translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-white border border-red-500 text-red-500"
+              className="absolute top-0 right-0 p-1 translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full bg-parchment border border-red-500 text-red-500"
               onClick={() => onRemoveForgeItem(itemsToForge[1].instanceId)}
             >
               <X className="size-5" />
@@ -105,7 +105,7 @@ const ItemsSelection = ({
           <p className="text-red-500 text-base">You don't have enough gold to forge item</p>
         </div>
       )}
-      <div className="h-px w-full bg-zinc-300" />
+      <div className="h-px w-full bg-stone-300" />
       <div className="flex gap-4">
         {player.items.length > 0 ? (
           player.items.map((item) => {
@@ -127,14 +127,14 @@ const ItemsSelection = ({
                   height={112}
                   className={cn(isSelected && "grayscale brightness-100 opacity-70 cursor-not-allowed")}
                 />
-                <div className="absolute right-1 bottom-1 size-4.5 rounded-full bg-zinc-100 grid place-items-center">
+                <div className="absolute right-1 bottom-1 size-4.5 rounded-full bg-parchment grid place-items-center">
                   <p className="text-sm leading-none">{item.itemLevel}</p>
                 </div>
               </div>
             );
           })
         ) : (
-          <p className="text-zinc-500 text-lg">No items to forge</p>
+          <p className="text-stone-600 text-lg">No items to forge</p>
         )}
       </div>
     </div>
