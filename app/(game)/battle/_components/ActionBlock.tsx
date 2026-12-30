@@ -6,7 +6,7 @@ const ActionBlock = ({ actions }: { actions: ActionType }) => {
   if (actions?.effects && actions.effects.length > 0) {
     return (
       <motion.div
-        className="p-1 md:p-2 rounded shadow-lg md:bg-white"
+        className="p-1 md:p-2 rounded shadow-lg md:bg-parchment"
         key={"player-action"}
         animate={{ y: 0, opacity: 1 }}
         initial={{ y: 50, opacity: 0 }}
@@ -28,7 +28,7 @@ const ActionBlock = ({ actions }: { actions: ActionType }) => {
   // Single effect action
   return (
     <motion.div
-      className="p-1 md:p-2 rounded shadow-lg bg-white"
+      className="p-1 md:p-2 rounded shadow-lg bg-parchment"
       key={"player-action"}
       animate={{ y: 0, opacity: 1 }}
       initial={{ y: 50, opacity: 0 }}

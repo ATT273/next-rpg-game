@@ -29,13 +29,13 @@ const ForgeResult = ({ forgedItem, currentItem }: ForgeResultProps) => {
         <h3 className="text-3xl font-bold w-full text-center">{forgedItem.name}</h3>
         <p>
           <span className="font-semibold">Item level: </span>
-          {currentItem?.itemLevel} - <span className="text-amber-300">{forgedItem.itemLevel}</span>
+          {currentItem?.itemLevel} - <span className="font-semibold text-amber-800">{forgedItem.itemLevel}</span>
         </p>
         {statsKeys.map((key) => {
           return (
             <p key={key} className="capitalize">
               <span className="font-semibold">{key}: </span> {currentItem.stats[key as keyof IItemStat]} -{" "}
-              <span className="text-amber-300">{forgedItem.stats[key as keyof IItemStat]}</span>
+              <span className="font-semibold text-amber-800">{forgedItem.stats[key as keyof IItemStat]}</span>
             </p>
           );
         })}

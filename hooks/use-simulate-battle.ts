@@ -33,14 +33,16 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
   const turn = { player: 0, enemy: 0 };
   let isPlayerTurn = player.stats.spd >= enemy.stats.spd;
 
-  const pushEvent = (event: Omit<BattleEvent, "playerSnapshot" | "enemySnapshot" | "buffCounterSnapshot">) => {
+  const pushEvent = (
+    event: Omit<BattleEvent, "playerSnapshot" | "enemySnapshot" | "buffCounterSnapshot" | "enemyBuffCounterSnapshot">,
+  ) => {
     events.push({
       ...event,
       playerSnapshot: _.cloneDeep(player),
       enemySnapshot: _.cloneDeep(enemy),
-      // Timeline replay (battle/page.tsx) only reads the player's buff counter today,
-      // so the snapshot keeps reporting that one; enemyBuffCounter is engine-internal.
+      // Both counters are exposed so the battle UI can list each side's active buffs.
       buffCounterSnapshot: _.cloneDeep(playerBuffCounter),
+      enemyBuffCounterSnapshot: _.cloneDeep(enemyBuffCounter),
     });
   };
 
@@ -88,6 +90,8 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
       const firedSkillKeys = new Set<string>();
 
       for (const { skill } of sortedEligible) {
+        // A skill whose buff is still active can't be cast again until it expires
+        if (playerBuffCounter[skill.key]) continue;
         if (player.stats.mp < skill.cost) continue;
 
         const isNewCasted = !playerBuffCounter[skill.key];
@@ -138,7 +142,7 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
         const buffResult = calculateBuff(enemy, enemyBuffCounter);
         enemy = buffResult.player as Enemy;
         enemyBuffCounter = buffResult.buffCounter;
-        if (buffResult.combatLog) {
+        if (buffResult.combatLog.length > 0) {
           pushEvent({
             turn: turn.player,
             actorType: "enemy",
@@ -188,6 +192,8 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
       const firedSkillKeys = new Set<string>();
 
       for (const { skill } of sortedEligible) {
+        // A skill whose buff is still active can't be cast again until it expires
+        if (enemyBuffCounter[skill.key]) continue;
         if (enemy.stats.mp < skill.cost) continue;
 
         const isNewCasted = !enemyBuffCounter[skill.key];
@@ -236,7 +242,7 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
         const buffResult = calculateBuff(player, playerBuffCounter);
         player = buffResult.player as Player;
         playerBuffCounter = buffResult.buffCounter;
-        if (buffResult.combatLog) {
+        if (buffResult.combatLog.length > 0) {
           pushEvent({
             turn: turn.enemy,
             actorType: "player",

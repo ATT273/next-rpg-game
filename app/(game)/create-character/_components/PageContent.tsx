@@ -37,7 +37,7 @@ const PageContent = () => {
         {step === 1 && <NameForm />}
         {step === 2 && <ClassesSelection handleUpdateClassData={handleUpdatePlayer} />}
         {step === 3 && (
-          <div className="character-stats">
+          <div className="character-stats frame-card panel-bg mx-auto">
             <BounusStatsPointScreen
               selectedClass={creatingPlayer.plClass}
               handleUpdateStats={handleUpdatePlayer}

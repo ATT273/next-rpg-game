@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { AnimatePresence } from "framer-motion";
 import useGameStore from "@/store/store";
 import { useRouter } from "next/navigation";
@@ -10,7 +11,7 @@ import ShopSection from "./_components/shop/ShopSection";
 import ForgeSection from "./_components/forge/ForgeSection";
 import { RunConfig } from "@/data/run-config";
 import Link from "next/link";
-import { Button } from "@headlessui/react";
+import { buttonClass } from "@/constants/css.constants";
 import { toast } from "sonner";
 import { submitScore } from "@/app/actions/session";
 
@@ -87,18 +88,36 @@ const SelectEvents = () => {
           </Link>{" "}
           here{" "}
         </p>
-        <Button onClick={handleSubmitScore} disabled={isSubmitting || isSubmitted}>
-          {isSubmitted ? "Score submitted" : "Submit High score"}
-        </Button>
+        <button
+          className={buttonClass("success", "md", "self-center")}
+          onClick={handleSubmitScore}
+          disabled={isSubmitting || isSubmitted}
+        >
+          {isSubmitted ? "Score submitted" : isSubmitting ? "Submitting..." : "Submit high score"}
+        </button>
       </div>
     );
   };
 
   return (
-    <div className="flex flex-col gap-8 justify-center items-center w-full h-full">
-      <h2 className="text-2xl font-semibold">{mainTitle}</h2>
-      <div className="flex flex-col w-full px-4 md:px-0 md:w-auto md:flex-row gap-6 justify-center items-center">
-        <AnimatePresence>{renderContent()}</AnimatePresence>
+    <div className="relative w-full h-full">
+      {/* Enemy picking uses the scenery of the current run */}
+      {stageData?.type === "battle" && (
+        <>
+          <Image src={RunConfig.background} alt="" fill priority sizes="100vw" className="object-cover" />
+          <div className="absolute inset-0 bg-white/30" />
+        </>
+      )}
+      {/* Scrolls under the background. pt-36 keeps the content clear of the timeline; "safe" centering
+          stops tall content (the shop) from overflowing upwards behind it */}
+      <div className="relative flex flex-col gap-6 justify-center-safe items-center w-full h-full overflow-y-auto pt-36 pb-6">
+        {/* Gold with a dark outline so it stays readable on both light and dark backgrounds */}
+        <h2 className="relative px-4 text-center text-4xl md:text-5xl tracking-wide text-[#e6c878] [text-shadow:-2px_-2px_0_#2a2623,2px_-2px_0_#2a2623,-2px_2px_0_#2a2623,2px_2px_0_#2a2623,0_5px_10px_rgba(0,0,0,0.7)]">
+          {mainTitle}
+        </h2>
+        <div className="relative flex flex-col w-full px-4 md:px-0 md:w-auto md:flex-row gap-6 justify-center items-center">
+          <AnimatePresence>{renderContent()}</AnimatePresence>
+        </div>
       </div>
       {APP_ENV === "development" && (
         <div className="fixed bottom-4 right-4 z-20">

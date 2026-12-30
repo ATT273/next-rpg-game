@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import useEnemy from "@/hooks/use-enemy";
 import useGameStore from "@/store/store";
-import { Enemy } from "@/types/enemy";
+import { EnemyDefinition } from "@/types/enemy";
 import EventCard from "../EventCard";
 import useTimelineStore from "@/store/timeline-store";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ interface Props {
 }
 
 const EnemyPickingSection = ({ onSelect }: Props) => {
-  const [enemies, setEnemies] = useState<Enemy[]>([]);
+  const [enemies, setEnemies] = useState<EnemyDefinition[]>([]);
   const { player, selectEnemy } = useGameStore();
   const { getRandomEnemies, getRandomBoss } = useEnemy();
   const stageData = useTimelineStore((state) => state.stageData);
@@ -31,7 +31,7 @@ const EnemyPickingSection = ({ onSelect }: Props) => {
     }
   }, []);
 
-  const handleSelect = async (enemy: Enemy) => {
+  const handleSelect = async (enemy: EnemyDefinition) => {
     if (isPicking) return;
     setIsPicking(true);
     // The server records the picked enemy (checked against the stage pointer it keeps)
@@ -48,6 +48,7 @@ const EnemyPickingSection = ({ onSelect }: Props) => {
           key={enemy.key}
           title={enemy.name}
           image={enemy.image}
+          frame={enemy.isBoss ? "boss" : "minion"}
           description={enemy.description}
           handleOnClick={() => handleSelect(enemy)}
         />

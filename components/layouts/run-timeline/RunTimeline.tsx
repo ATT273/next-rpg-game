@@ -17,11 +17,13 @@ const RunTimeline = () => {
   if (!stageData) return null;
 
   return (
-    <div className="absolute left-1/2 top-24 bg-green-400 -translate-x-1/2 w-225">
+    <div className="absolute left-1/2 top-24 z-1 -translate-x-1/2 w-225">
+      {/* Dark iron plaque so the nodes stay readable on any run background */}
+      <div className="absolute -inset-x-12 -top-9 -bottom-9 -z-10 rounded-full border-2 border-[#a8843f] bg-[#2a2623]/85 shadow-[0_4px_12px_rgba(0,0,0,0.55)]" />
       {stages.map((stage, index) => {
         return <TimelineItem key={`${stage.type}-${index}`} stage={stage} index={index} />;
       })}
-      <div className="h-1 w-full bg-gray-400" />
+      <div className="h-1 w-full bg-stone-500" />
     </div>
   );
 };

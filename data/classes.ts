@@ -26,6 +26,7 @@ export const classes = {
     skills: [
       {
         key: "holy_strike",
+        image: "/images/classes/holy_strike.webp",
         name: "Holy Strike",
         type: "physical",
         level: 0,
@@ -35,12 +36,12 @@ export const classes = {
         effects: [{ stats: "hp", value: [-10, -15, -18] }],
         duration: false,
         description: "",
-        image: "/images/classes/divine_sword.webp",
         trigger: { type: ["can_use"], threshHold: 0 },
         priority: 0,
       },
       {
         key: "thick_skin",
+        image: "/images/classes/thick_skin.webp",
         name: "Thick Skin",
         level: 0,
         target: SKILL_TARGET.SELF,
@@ -53,6 +54,7 @@ export const classes = {
       },
       {
         key: "iron_skin",
+        image: "/images/classes/iron_skin.webp",
         name: "Iron Skin",
         type: "magical",
         required: "thick_skin",
@@ -68,6 +70,7 @@ export const classes = {
       },
       {
         key: "holy_water",
+        image: "/images/classes/holy_water.webp",
         name: "Holy Water",
         type: "magical",
         level: 0,
@@ -85,6 +88,7 @@ export const classes = {
       },
       {
         key: "divine_sword",
+        image: "/images/classes/divine_sword.webp",
         name: "Divine Sword",
         type: "physical",
         level: 0,
@@ -120,6 +124,7 @@ export const classes = {
     skills: [
       {
         key: "battle_roar",
+        image: "/images/classes/battle_roar.webp",
         name: "Battle Roar",
         level: 0,
         target: SKILL_TARGET.SELF,
@@ -132,6 +137,7 @@ export const classes = {
       },
       {
         key: "rage",
+        image: "/images/classes/rage.webp",
         name: "Rage",
         level: 0,
         target: SKILL_TARGET.SELF,
@@ -148,6 +154,7 @@ export const classes = {
       },
       {
         key: "second_wind",
+        image: "/images/classes/second_wind.webp",
         name: "Second Wind",
         type: "magical",
         level: 0,
@@ -162,6 +169,7 @@ export const classes = {
       },
       {
         key: "battle_chop",
+        image: "/images/classes/battle_chop.webp",
         name: "Battle Chop",
         type: "physical",
         level: 0,
@@ -176,6 +184,7 @@ export const classes = {
       },
       {
         key: "spin_to_win",
+        image: "/images/classes/spin_to_win.webp",
         name: "Spin to Win",
         type: "physical",
         level: 0,
@@ -210,6 +219,7 @@ export const classes = {
     skills: [
       {
         key: "backstab",
+        image: "/images/classes/backstab.webp",
         name: "Backstab",
         type: "physical",
         level: 0,
@@ -224,6 +234,7 @@ export const classes = {
       },
       {
         key: "double_backstab",
+        image: "/images/classes/double_backstab.webp",
         name: "Double Backstab",
         type: "physical",
         required: "backstab",
@@ -239,6 +250,7 @@ export const classes = {
       },
       {
         key: "cutthroat",
+        image: "/images/classes/cutthroat.webp",
         name: "Cut Throat",
         type: "physical",
         required: "double_backstab",
@@ -254,6 +266,7 @@ export const classes = {
       },
       {
         key: "ambush_and_assassinate",
+        image: "/images/classes/ambush_and_assassinate.webp",
         name: "Ambush and assassinate",
         type: "physical",
         level: 0,
@@ -268,6 +281,7 @@ export const classes = {
       },
       {
         key: "poison_dagger",
+        image: "/images/classes/poison_dagger.webp",
         name: "Poison Dagger",
         type: "magical",
         level: 0,
@@ -302,6 +316,7 @@ export const classes = {
     skills: [
       {
         key: "fireball",
+        image: "/images/classes/fireball.webp",
         name: "Fireball",
         type: "magical",
         level: 0,
@@ -312,12 +327,12 @@ export const classes = {
         effects: [{ stats: "hp", value: [-15, -16, -18] }],
         duration: false,
         description: "",
-        image: "",
         trigger: { type: ["can_use"], threshHold: 0 },
         priority: 0,
       },
       {
         key: "ice_shard",
+        image: "/images/classes/ice_shard.webp",
         name: "Ice shard",
         type: "magical",
         level: 0,
@@ -333,6 +348,7 @@ export const classes = {
       },
       {
         key: "divine_light",
+        image: "/images/classes/divine_light.webp",
         name: "Divine Light",
         type: "magical",
         level: 0,
@@ -348,6 +364,7 @@ export const classes = {
       },
       {
         key: "fire_breath",
+        image: "/images/classes/fire_breath.webp",
         name: "Fire Breath",
         type: "magical",
         required: "fireball",
@@ -363,6 +380,7 @@ export const classes = {
       },
       {
         key: "fire_storm",
+        image: "/images/classes/fire_storm.webp",
         name: "Fire Storm",
         type: "magical",
         required: "fire_breath",

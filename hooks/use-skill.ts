@@ -1,4 +1,5 @@
 import { Skills, SkillDefinition } from "@/types/player";
+import { subtractDecimal } from "@/utils";
 
 /**
  * Custom hook for skill-related operations
@@ -38,6 +39,7 @@ const useSkill = () => {
           : skillDef.duration,
       trigger: skillDef.trigger,
       priority: skillDef.priority,
+      image: skillDef.image,
     };
   };
 
@@ -130,7 +132,7 @@ const useSkill = () => {
         valueDiff: effect.value[toArrayIndex] - effect.value[fromArrayIndex],
       })),
       amplifiedDiff: skillDef.amplified
-        ? skillDef.amplified[toArrayIndex] - skillDef.amplified[fromArrayIndex]
+        ? subtractDecimal(skillDef.amplified[toArrayIndex], skillDef.amplified[fromArrayIndex])
         : 0,
     };
   };

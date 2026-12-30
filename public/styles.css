@@ -217,3 +217,204 @@ ul.item-menu li:hover {
     text-wrap: balance;
   }
 }
+
+/* Palette tokens (see CONCEPT.md): bg-parchment, text-parchment... */
+@theme {
+  --color-parchment: #d9d4c5;
+  --color-moss: #41562a; /* stat bonus from items */
+  --color-plum: #5e2750; /* stat bonus from buffs */
+}
+
+/* MEDIEVAL UI FRAMES (9-slice border-image) */
+/* In the components layer so Tailwind utilities (p-*, w-*, ...) can still override the defaults */
+@layer components {
+  /* Parchment paper (Divinity: Original Sin style). Falls back to the flat color until panel_bg.webp exists. */
+  .panel-bg {
+    background-color: #d9d4c5;
+    background-image: url("/images/ui/panel_bg.webp");
+    background-size: 256px 256px;
+    background-clip: padding-box;
+    color: #2b2620;
+  }
+
+  /* Wood + iron frame for cards, panels and dialogs. frame_card.webp: 512px, corner 104px */
+  .frame-card {
+    border: 16px solid transparent;
+    border-image-source: url("/images/ui/frame_card.webp");
+    border-image-slice: 104;
+    border-image-width: 40px;
+    border-image-repeat: stretch;
+    padding: 14px;
+  }
+
+  /* Thin frame for text inputs. frame_input.webp: 444px, corner 70px */
+  .frame-input {
+    box-sizing: border-box;
+    width: 350px;
+    max-width: 100%;
+    height: 52px;
+    padding: 0 24px;
+    border: 7px solid transparent;
+    border-image-source: url("/images/ui/frame_input.webp");
+    border-image-slice: 70;
+    border-image-width: 22px;
+    border-image-repeat: stretch;
+    background-color: #d9d4c5;
+    background-image: url("/images/ui/panel_bg.webp");
+    background-size: 256px 256px;
+    background-clip: padding-box;
+    color: #2b2620;
+    outline: none;
+  }
+  /* Gold monster frames, drawn as an overlay (::after) so they never change the layout.
+     Pair with .panel-bg for the parchment background. --frame-w overrides the border thickness.
+     frame_boss.webp: 480x663, corner 170px. frame_minion.webp: 480x679, corner 110px */
+  .frame-boss,
+  .frame-minion {
+    position: relative;
+    /* transparent border + panel-bg's padding-box clip = background inset from the frame edge */
+    border-style: solid;
+    border-color: transparent;
+    border-width: var(--bg-inset-y, 8px) var(--bg-inset-x, 8px) var(--bg-inset-b, 12px);
+  }
+  .frame-boss::after,
+  .frame-minion::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--bg-inset-y, 8px)) calc(-1 * var(--bg-inset-x, 8px)) calc(-1 * var(--bg-inset-b, 12px));
+    pointer-events: none;
+    border-style: solid;
+    border-color: transparent;
+    border-image-repeat: stretch;
+  }
+  .frame-boss::after {
+    border-width: var(--frame-w, 64px);
+    border-image-source: url("/images/ui/frame_boss.webp");
+    border-image-slice: 170;
+  }
+  .frame-minion::after {
+    border-width: var(--frame-w, 48px);
+    border-image-source: url("/images/ui/frame_minion.webp");
+    border-image-slice: 110;
+  }
+  .frame-input::placeholder {
+    color: rgba(43, 38, 32, 0.5);
+  }
+  .frame-input:focus {
+    filter: brightness(1.12);
+  }
+}
+
+/* MEDIEVAL BUTTONS: iron + bronze look. Used through buttonClass() in constants/css.constants.ts */
+@layer components {
+  .btn {
+    border: 2px solid;
+    border-radius: 6px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 235, 190, 0.25),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+      0 2px 3px rgba(0, 0, 0, 0.45);
+    transition:
+      filter 0.15s,
+      transform 0.05s;
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.18);
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow:
+      inset 0 2px 5px rgba(0, 0, 0, 0.55),
+      0 1px 1px rgba(0, 0, 0, 0.4);
+  }
+  .btn:focus-visible {
+    outline: 2px solid #e0b95a;
+    outline-offset: 2px;
+  }
+  /* Dark iron, bronze rim */
+  .btn-primary {
+    background: linear-gradient(#4d4741, #2a2623);
+    border-color: #a8843f;
+    color: #f3e6c8;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  }
+  /* Parchment, brown rim */
+  .btn-secondary {
+    background: linear-gradient(#e8e1cd, #c8bfa4);
+    border-color: #6b5535;
+    color: #2b2620;
+  }
+  /* Moss green */
+  .btn-success {
+    background: linear-gradient(#66823f, #41562a);
+    border-color: #b8964a;
+    color: #f4f1da;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  }
+  /* Blood red */
+  .btn-danger {
+    background: linear-gradient(#933529, #5c1e17);
+    border-color: #b8964a;
+    color: #f8e5d2;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  }
+  /* Muted crimson with soft gold text: main actions (submit, accept, +). Gentle gradient, no harsh contrast */
+  .btn-crimson {
+    background: linear-gradient(#85303a, #5d1f27);
+    border-color: #a8843f;
+    color: #e6c878;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  }
+  /* Dark iron with soft gold text: secondary actions (back, cancel, -) */
+  .btn-iron {
+    background: linear-gradient(#4d4741, #2a2623);
+    border-color: #a8843f;
+    color: #e6c878;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  }
+  /* Translucent, for use on dark backgrounds */
+  .btn-outline {
+    background: rgba(30, 24, 18, 0.45);
+    border-color: #b8964a;
+    color: #f3e6c8;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* TOP BAR: bottom edge + the tip of the two bottom corners (no side stubs).
+   frame_topbar.webp is a horizontal 3-slice built from frame_card.webp (174x40): 37px caps at both ends + a stretchable edge. */
+@layer components {
+  .topbar-frame::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 12px;
+    box-sizing: border-box;
+    pointer-events: none;
+    border: 1px solid transparent;
+    border-image-source: url("/images/ui/frame_topbar.webp");
+    border-image-slice: 0 37 0 37 fill;
+    border-image-width: 0 11px 0 11px;
+    border-image-repeat: stretch;
+  }
+}
+
+/* Frame drawn ON TOP of the content (no padding gap): for images that should fill the whole frame */
+@layer components {
+  .frame-overlay::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border: 16px solid transparent;
+    border-image-source: url("/images/ui/frame_card.webp");
+    border-image-slice: 104;
+    border-image-width: 40px;
+    border-image-repeat: stretch;
+  }
+}

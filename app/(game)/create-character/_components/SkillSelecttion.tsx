@@ -20,7 +20,7 @@ function SkillSelection({
           <div
             key={index}
             className={`skill-item flex gap-5 text-lg cursor-pointer p-2 ${
-              selectedSkill === item.key ? "bg-green-500/20" : ""
+              selectedSkill === item.key ? "bg-emerald-800/20" : ""
             }`}
             onClick={() => handleChooseSkill(item)}
           >
@@ -32,7 +32,7 @@ function SkillSelection({
             {item.effects.map((fx, fxIndex) => (
               <div key={fxIndex} className={`effects`}>
                 {" "}
-                <span className={`${fx.value > 0 ? "text-emerald-500" : "text-red-500"}`}>{fx.value}</span> {fx.stats}
+                <span className={`${fx.value > 0 ? "text-emerald-800" : "text-red-500"}`}>{fx.value}</span> {fx.stats}
               </div>
             ))}
           </div>

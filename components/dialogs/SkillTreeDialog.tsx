@@ -1,15 +1,17 @@
 import { Dialog, DialogPanel, DialogTitle, DialogBackdrop, Button } from "@headlessui/react";
-import { SkillLevel, SkillTreeNode as SkillTreeNodeType, Skills, Stats, SkillDefinition } from "@/types/player";
+import { Player, SkillLevel, SkillTreeNode as SkillTreeNodeType, Skills, Stats, SkillDefinition } from "@/types/player";
 import { useMemo } from "react";
 import { skillLevel } from "@/data/classes";
 import SkillTreeNode from "@/app/(game)/create-character/_components/SkillTreeNode";
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
+import { buttonClass } from "@/constants/css.constants";
 
 interface SkillTreeDialogProps {
   isOpen: boolean;
   skillPoints: number;
   currentSkillTree: SkillTreeNodeType[];
   skillLevelData: SkillLevel;
+  /** Used to calculate the real damage/effect numbers shown in the skill tooltips */
+  caster: Player;
   setIsOpen: (open: boolean) => void;
   handleCloseSkillDialog: () => void;
   handleConfirmSkillSelection: () => void;
@@ -22,6 +24,7 @@ const SkillTreeDialog = ({
   skillPoints,
   currentSkillTree,
   skillLevelData,
+  caster,
   setIsOpen,
   handleCloseSkillDialog,
   handleConfirmSkillSelection,
@@ -39,6 +42,7 @@ const SkillTreeDialog = ({
               key={skill.key}
               skill={skill}
               skillLevelData={skillLevelData}
+              caster={caster}
               onItemSelect={handleIncreaseLevel}
               onItemUndoSelect={handleDecreaseLevel}
             />
@@ -46,25 +50,25 @@ const SkillTreeDialog = ({
         })}
       </div>
     );
-  }, [currentSkillTree, skillLevel, skillLevelData, skillPoints]);
+  }, [currentSkillTree, skillLevel, skillLevelData, skillPoints, caster]);
 
   return (
     <Dialog open={isOpen} onClose={() => setIsOpen(false)} className="relative z-50" as="div">
       <DialogBackdrop className="fixed inset-0 bg-black/30" />
       <div className="fixed inset-0 flex w-screen items-center justify-center p-4">
-        <DialogPanel className="max-w-lg space-y-4 bg-white p-12 shadow-lg rounded-md">
+        <DialogPanel className="frame-card panel-bg max-w-lg space-y-4 p-12 shadow-lg">
           <DialogTitle className="font-bold text-lg">Skills tree</DialogTitle>
           <div>Your skill points: {skillPoints}</div>
           <div>{renderSkillsTree}</div>
           <div className="w-full flex gap-4 justify-center">
             <Button
-              className={`${DEFAULT_BUTTON_CLASSES} px-6 py-2 bg-neutral-200 hover:bg-neutral-300 rounded-md`}
+              className={buttonClass("iron", "md")}
               onClick={handleCloseSkillDialog}
             >
               Close
             </Button>
             <Button
-              className={`${DEFAULT_BUTTON_CLASSES} px-6 py-2 bg-slate-900 text-white rounded-md`}
+              className={buttonClass("crimson", "md")}
               onClick={handleConfirmSkillSelection}
             >
               Done

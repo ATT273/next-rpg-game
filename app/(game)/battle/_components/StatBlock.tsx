@@ -43,7 +43,7 @@ const StatWithBar = ({ stat, maxStat, bonusStat, statKey, showBar }: Stat) => {
     <>
       <div className="flex">
         <p className="font-bold">{statKey.toUpperCase()}: </p>&nbsp; {stat}/{maxStat}
-        <i className="txt-green">{bonusStat ? `(+ ${bonusStat})` : ""}</i>
+        <i className="text-moss">{bonusStat ? `(+ ${bonusStat})` : ""}</i>
       </div>
       {showBar && <StatsBar stat={stat} maxStat={maxStat || 0} />}
     </>
@@ -54,8 +54,8 @@ const StatNoBar = ({ stat, bonusStat, statKey, buffValue }: Stat) => {
   return (
     <div className="flex text-">
       <p className="font-bold">{statKey.toUpperCase()}: </p> &nbsp; {stat}
-      <i className="text-emerald-400">{bonusStat ? `(+ ${bonusStat})` : ""}</i>
-      {buffValue !== undefined && <i className="text-violet-400">(+ {buffValue})</i>}
+      <i className="text-moss">{bonusStat ? `(+ ${bonusStat})` : ""}</i>
+      {buffValue !== undefined && <i className="text-plum">(+ {buffValue})</i>}
     </div>
   );
 };

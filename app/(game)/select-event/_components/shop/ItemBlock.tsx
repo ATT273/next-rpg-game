@@ -2,27 +2,31 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { IShopItem } from "@/types/shop";
 import { Check, X } from "lucide-react";
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
+import { buttonClass } from "@/constants/css.constants";
 import ItemInfoPanel from "./ItemInfoPanel";
+import CursorFollowPanel from "@/components/shared/CursorFollowPanel";
 import ItemImageBlock from "@/components/shared/ItemImageBlock";
 
 interface Props {
   item: IShopItem;
   playerGold: number;
-  onItemSelect: (item: IShopItem) => void;
+  /** Returns false when the item could not be added to the cart */
+  onItemSelect: (item: IShopItem) => boolean;
   onItemRemove: (item: IShopItem) => void;
 }
 const ItemBlock = ({ item, onItemSelect, onItemRemove, playerGold }: Props) => {
   const [itemSelected, setItemSelected] = useState<boolean>(false);
+  const [hovered, setHovered] = useState<boolean>(false);
 
   return (
     <motion.div
       key={item.key}
       id={item.key}
       transition={{ duration: 0.1 }}
-      whileHover={{ scale: 1.1, boxShadow: "1px 1px 10px #ccc", borderColor: "#05df72" }}
-      className="relative w-full md:w-50 border p-4 bg-white flex flex-col gap-2 items-center justify-start rounded-xl group z-10 hover:z-20"
-      onClick={() => {}}
+      whileHover={{ scale: 1.1, boxShadow: "0 6px 14px rgba(0,0,0,0.35)" }}
+      className="relative w-full md:w-50 border p-4 bg-parchment flex flex-col gap-2 items-center justify-start rounded-xl z-10 hover:z-20"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
     >
       <div key={item.key} className="flex flex-row md:flex-col gap-2">
         <ItemImageBlock item={item} />
@@ -33,33 +37,34 @@ const ItemBlock = ({ item, onItemSelect, onItemRemove, playerGold }: Props) => {
         <div className="flex gap-2 justify-center items-center">
           {itemSelected ? (
             <button
-              className={`${DEFAULT_BUTTON_CLASSES} border p-2 rounded-md border-red-400`}
+              aria-label="Remove from cart"
+              className={buttonClass("danger", "icon")}
               onClick={() => {
                 setItemSelected(false);
                 onItemRemove(item);
               }}
             >
-              <X className="text-red-500" />
+              <X className="size-5" />
             </button>
           ) : (
             <button
-              className={`${DEFAULT_BUTTON_CLASSES} border p-2 rounded-md bg-slate-900 ${
-                item.price > playerGold ? "bg-slate-300" : ""
-              }`}
+              aria-label="Add to cart"
+              className={buttonClass("primary", "icon")}
               onClick={() => {
-                setItemSelected(true);
-                onItemSelect(item);
+                if (onItemSelect(item)) setItemSelected(true);
               }}
-              // disabled={item.price > playerGold}
+              disabled={item.price > playerGold}
             >
-              <Check className="text-white" />
+              <Check className="size-5" />
             </button>
           )}
         </div>
       </div>
-      <div className="absolute top-0 -right-4 translate-x-full w-full h-full p-2 border border-slate-700 bg-slate-300/90 rounded-xl hidden group-hover:block z-100">
-        <ItemInfoPanel item={item} />
-      </div>
+      {hovered && (
+        <CursorFollowPanel>
+          <ItemInfoPanel item={item} />
+        </CursorFollowPanel>
+      )}
     </motion.div>
   );
 };

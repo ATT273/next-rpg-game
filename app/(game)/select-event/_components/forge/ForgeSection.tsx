@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
+import { buttonClass } from "@/constants/css.constants";
 import { IInventoryItem } from "@/types/player";
 import { getStageData } from "@/hooks/use-game";
 import useTimelineStore from "@/store/timeline-store";
@@ -47,8 +47,8 @@ const ForgeSection = () => {
 
   return (
     <div className="max-w-lg w-full flex flex-col gap-4 justify-center items-center p-12 rounded-md">
-      <p className="text-zinc-500 text-lg text-center">
-        Forge 2 copies of same item with same rarity into 1 with higher rarity with a cost of 10G
+      <p className="text-stone-600 text-lg text-center">
+        Combine 2 copies of the same item with the same item level into 1 copy that is one level higher (max level 5). Cost: 10G
       </p>
       {!showForgeResult && (
         <ItemsSelection
@@ -64,14 +64,14 @@ const ForgeSection = () => {
       <div className="w-full flex gap-4 justify-center">
         {!showForgeResult ? (
           <button
-            className={`${DEFAULT_BUTTON_CLASSES} px-6 py-2 bg-slate-900 text-white rounded-md`}
+            className={buttonClass("primary", "md")}
             onClick={handleDone}
           >
             Done
           </button>
         ) : (
           <button
-            className={`${DEFAULT_BUTTON_CLASSES} px-6 py-2 border border-zinc-500`}
+            className={buttonClass("secondary", "md")}
             onClick={backToItemsSelection}
           >
             Back

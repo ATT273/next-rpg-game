@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
+import { buttonClass } from "@/constants/css.constants";
 import { Dialog, DialogPanel, DialogTitle, DialogBackdrop, Button } from "@headlessui/react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -47,10 +47,10 @@ const ForgeItemDialog = ({ isOpen, setIsOpen }: ForgeItemDialogProps) => {
     <Dialog open={isOpen} onClose={() => setIsOpen(false)} className="relative z-50" as="div">
       <DialogBackdrop className="fixed inset-0 bg-black/30" />
       <div className="fixed inset-0 flex w-screen items-center justify-center p-4">
-        <DialogPanel className="max-w-lg space-y-4 bg-white p-12 shadow-lg rounded-md">
+        <DialogPanel className="max-w-lg space-y-4 bg-parchment p-12 shadow-lg rounded-md">
           <DialogTitle className="font-bold text-lg text-center">Upgrade Your Item</DialogTitle>
-          <p className="text-zinc-500">
-            Forge 2 copies of same item with same rarity into 1 with higher rarity with a cost of 10G
+          <p className="text-stone-600">
+            Combine 2 copies of the same item with the same item level into 1 copy that is one level higher (max level 5). Cost: 10G
           </p>
           {!showForgeResult && (
             <ItemsSelection
@@ -66,14 +66,14 @@ const ForgeItemDialog = ({ isOpen, setIsOpen }: ForgeItemDialogProps) => {
           <div className="w-full flex gap-4 justify-center">
             {!showForgeResult ? (
               <Button
-                className={`${DEFAULT_BUTTON_CLASSES} px-6 py-2 bg-slate-900 text-white rounded-md`}
+                className={buttonClass("primary", "md")}
                 onClick={() => setIsOpen(false)}
               >
                 Done
               </Button>
             ) : (
               <Button
-                className={`${DEFAULT_BUTTON_CLASSES} px-6 py-2 border border-zinc-500`}
+                className={buttonClass("secondary", "md")}
                 onClick={backToItemsSelection}
               >
                 Back
