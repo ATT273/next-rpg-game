@@ -88,6 +88,21 @@ A turn-based RPG game built with Next.js, featuring character customization, aut
 ### 2026/07/30 - [Feature] Item Rarity Display & Weighted Drop
 > Added rarity-colored borders across all item displays (shop, inventory, forge, drop dialog) via a shared ItemImageBlock component, and replaced fixed-rarity loot drops with a weighted roll where each enemy's dropRarity acts as the rarity ceiling
 
+### 2026/11/20 - [Feature] Skill Trigger & Enemy AI System
+> Replaced "cast every skill with enough MP each turn" with a trigger-based skill AI: skills are classified once per battle by trigger type (can_use, on_battle_start, on_turn_start, every_n_turn, on_hp_below, on_hit, on_enemy_below), all eligible skills are merged, sorted by priority and executed in order. Added a separate trigger counter with hysteresis so reactive skills can re-trigger without spamming, and fixed the buff amplify/expire value mismatch via `appliedEffects`. The same engine is shared by Player and Enemy (enemies now have skills, items and buffStats; bonus stats and buffs are computed symmetrically). Enemy skill data is not assigned yet, so enemy behavior is still normal attack only
+
+### 2026/12/19 - [Feature] High Score System
+> Added a server-side high score system (Prisma + Supabase Postgres). The server owns the run: `startSession` creates a session stored in an httpOnly cookie, `pickEnemy` records the chosen enemy against a server-kept stage pointer, `reportWin` computes the score from the enemy data (min battle time, optimistic lock against replays), and `submitScore` writes the final score once per session. The client never sends a score. Added the High scores page, a Submit High score button on the select-event and game-over screens, and an IP-hash rate limit on session creation
+
+### 2026/12/19 - [Feature] Route Guard & Game Phase
+> Fixed the game breaking when the player changes route by hand. Added a `phase` (menu / create / select-event / battle / game-over) to the game store and a `RouteGuard` in the game layout: a route renders only when the phase matches, otherwise the player is redirected to the current phase's screen (a reload or typed URL resets the in-memory store, so it falls back to the menu). During a run, `beforeunload` asks for confirmation before F5 / closing the tab, and the Back button is trapped so the player stays on the current screen. Persistence/save is not implemented yet
+
+### 2026/12/19 - [Improve] UI Polish & Battle Rewards
+> Enter submits the character name; fixed the last attack replaying after pressing Next on a win; added a post-battle rewards summary (score, gold, exp, item) and richer drop item dialog; shop opens the character sidebar (gold + inventory) and shows the shopkeeper description; item info panels follow the cursor; item borders glow by rarity; top bar tooltips plus a badge when skill points are available; unified button styles via `buttonClass`
+
+### 2027/01/01 - [Fix] Version Number
+> Corrected the project version from 1.0.0 to 0.2.1 in `package.json`, `package-lock.json` and the home screen (which showed 0.0.1)
+
 ## Getting Started
 
 First, run the development server:

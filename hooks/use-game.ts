@@ -14,6 +14,7 @@ import {
 import { IShopItem } from "@/types/shop";
 import { Enemy } from "@/types/enemy";
 import * as _ from "lodash";
+import { LogSegment } from "@/types/battle-timeline";
 import { SKILL_TARGET, SKILL_TRIGGER_TYPE, SKILL_TYPE_PRIORITY, WIN_CONDITION_STATUS } from "@/data/data";
 import { MAX_ITEM_LEVEL } from "@/constants/items.constants";
 import { RunConfig } from "@/data/run-config";
@@ -21,6 +22,8 @@ import { RunConfig } from "@/data/run-config";
 /** Both Player and Enemy now carry items/buffStats, so combat math (normalAttack,
  * skillUsing) can read bonus/buff stats off either side symmetrically. */
 const getCombatBonusStats = (actor: Player | Enemy) => getBonusStats(actor.items ?? []);
+
+const BUFFABLE_STATS = ["hp", "atk", "def", "spd"];
 
 const getCombatBuffValue = (actor: Player | Enemy, statName: string): number =>
   _.find(actor.buffStats ?? [], (buff) => buff.name === statName)?.value ?? 0;
@@ -58,7 +61,7 @@ export const normalAttack = (attacker: Player | Enemy, target: Player | Enemy) =
   const newHp = target.stats.hp - dmgDealed < 0 ? 0 : target.stats.hp - dmgDealed;
   target.stats.hp = Math.round(newHp * 10) / 10;
   const actions = [{ type: "atk", value: dmgDealed, source: attacker.type }];
-  const combatLog = `${attacker.name} deals ${dmgDealed} damage`;
+  const combatLog: LogSegment[] = [`${attacker.name} deals ${dmgDealed} `, { text: "physical damage", kind: "physical" }];
   return { attacker, target, type, combatLog, actions };
 };
 
@@ -121,9 +124,9 @@ export const calculateSkillValue = (
  * - Creates combat action log entry
  *
  * **Self-Targeted Skills** (`SKILL_TARGET.SELF`):
- * - Initializes buff tracking for hp, atk, def, and spd stats
- * - Applies skill effects to corresponding buff stats
- * - Sets buff duration only for new casts
+ * - Tracks buffs for hp, atk, def, and spd stats
+ * - A new cast adds its effects on top of other active buffs
+ * - Re-using an active skill does not stack it or refresh its duration
  * - Updates player's `buffStats` array
  * - Handles HP restoration (capped at max HP)
  * - Deducts MP cost only for new casts
@@ -147,7 +150,7 @@ export const skillUsing = (
   skill: Skills,
   isNewCasted: boolean,
 ) => {
-  let combatLog = "";
+  let combatLog: LogSegment[] = [];
   const actions: (ActionType | null)[] = [];
   if (skill.target === SKILL_TARGET.ENEMY) {
     const baseValue = skill.effects[0].value;
@@ -168,65 +171,43 @@ export const skillUsing = (
       value: dmgDealed,
       source: attacker.type,
     });
-    combatLog = `${attacker.name} used ${skill.name} => deals ${dmgDealed} damage`;
+    const damageKind = skill.type === "magical" ? "magical" : "physical";
+    combatLog = [
+      `${attacker.name} used `,
+      { text: skill.name, kind: "skill" },
+      ` => deals ${dmgDealed} `,
+      { text: `${damageKind} damage`, kind: damageKind },
+    ];
   }
 
   if (skill.target === SKILL_TARGET.SELF) {
     const amplified = skill.amplified ?? 1.0;
-    const buffStats = [
-      {
-        name: "hp",
-        value: 0,
-        duration: 0,
-      },
-      {
-        name: "atk",
-        value: 0,
-        duration: 0,
-      },
-      {
-        name: "def",
-        value: 0,
-        duration: 0,
-      },
-      {
-        name: "spd",
-        value: 0,
-        duration: 0,
-      },
-    ];
-    // Object.assign(attacker.buffs, { ...attacker.buffs, skill })
+    // Only hp, atk, def and spd can be buffed; calculate this skill's own amplified values
+    const ownEffects = skill.effects
+      .filter((fx) => BUFFABLE_STATS.includes(fx.stats))
+      .map((fx) => ({ stats: fx.stats, value: calculateSkillValue(fx.value, skill.type, attacker, amplified) }));
 
-    // Collect all effects for multi-effect skills
-    const skillEffects: { type: string; value: number }[] = [];
     // Amplified values actually applied this cast, keyed by stat — callers persist
     // this on the buff counter so it can be subtracted back exactly on expiry.
-    const appliedEffects: { stats: string; value: number }[] = [];
+    const appliedEffects: { stats: string; value: number }[] = isNewCasted ? ownEffects : [];
 
-    skill.effects.forEach((fx) => {
-      buffStats.forEach((buff) => {
-        if (fx.stats === buff.name) {
-          // Calculate amplified value based on skill type
-          const amplifiedValue = calculateSkillValue(fx.value, skill.type, attacker, amplified);
-
-          if (isNewCasted) {
-            skillEffects.push({
-              type: `${fx.stats}Bff`,
-              value: amplifiedValue,
-            });
-            appliedEffects.push({ stats: fx.stats, value: amplifiedValue });
-          }
-          buff.value += amplifiedValue;
-          // set duration only if this is a new cast
-          if (isNewCasted) {
-            buff.duration += typeof skill.duration === "boolean" ? 0 : skill.duration;
-          }
-        }
-      });
+    // A new cast stacks on top of the other active buffs. Re-using a skill that is still
+    // active leaves buffStats untouched, so a skill never stacks with itself.
+    const buffStats = BUFFABLE_STATS.map((name) => {
+      const current = _.find(attacker.buffStats, (buff) => buff.name === name);
+      const effects = appliedEffects.filter((fx) => fx.stats === name);
+      const added = _.sumBy(effects, "value");
+      const duration = effects.length > 0 && typeof skill.duration !== "boolean" ? skill.duration : 0;
+      return {
+        name,
+        value: _.round((current?.value ?? 0) + added, 1),
+        duration: Math.max(current?.duration ?? 0, duration),
+      };
     });
 
     // Push a single action with all effects if it's a new cast
-    if (isNewCasted && skillEffects.length > 0) {
+    if (isNewCasted && appliedEffects.length > 0) {
+      const skillEffects = appliedEffects.map((fx) => ({ type: `${fx.stats}Bff`, value: fx.value }));
       if (skillEffects.length === 1) {
         // Single effect skill
         actions.push({
@@ -247,21 +228,25 @@ export const skillUsing = (
       actions.push(null);
     }
 
-    attacker.buffStats = [...buffStats];
-    buffStats.forEach((buff) => {
-      if (buff.name === "hp" && buff.value > 0) {
-        const healAmount =
-          attacker.stats.maxHP - attacker.stats.hp > buff.value
-            ? buff.value
-            : attacker.stats.maxHP - attacker.stats.hp;
-        attacker.stats.hp = Math.round((attacker.stats.hp + healAmount) * 10) / 10;
-      }
-    });
+    attacker.buffStats = buffStats;
+    // Healing comes from this skill only, not from the accumulated hp buff
+    const healValue = _.sumBy(
+      ownEffects.filter((fx) => fx.stats === "hp"),
+      "value",
+    );
+    let healAmount = 0;
+    if (healValue > 0) {
+      healAmount = _.round(Math.min(healValue, attacker.stats.maxHP - attacker.stats.hp), 1);
+      attacker.stats.hp = Math.round((attacker.stats.hp + healAmount) * 10) / 10;
+    }
 
     // if this is a new cast, deduct mp
     // attacker.stats.mp -= 0;
     attacker.stats.mp -= isNewCasted ? skill.cost : 0;
-    combatLog = isNewCasted ? `${attacker.name} used ${skill.name}` : `${skill.name} effect continues`;
+    combatLog = isNewCasted
+      ? [`${attacker.name} used `, { text: skill.name, kind: "skill" }]
+      : [{ text: skill.name, kind: "skill" }, " effect continues"];
+    if (healValue > 0) combatLog.push(" => ", { text: `restores ${healAmount} HP`, kind: "heal" });
 
     return {
       attacker,
@@ -285,15 +270,14 @@ export const calculateBuff = (player: Player | Enemy, buffCounter: BuffCounter) 
   const selfBuffs = player.skills.filter((item) => item.target === SKILL_TARGET.SELF);
   const _counter = { ...buffCounter };
 
-  let _combatLog = "";
+  const _combatLog: LogSegment[] = [];
   const removed: { stat: string; value: number }[] = [];
   selfBuffs.forEach((buff) => {
     // if buff is still active
     if (_counter[buff.key] && _counter[buff.key].duration > 1) {
       _counter[buff.key].duration -= 1;
-      _combatLog += `
-          ${buff.name} ends in ${_counter[buff.key].duration} turns
-        `;
+      if (_combatLog.length > 0) _combatLog.push(", ");
+      _combatLog.push({ text: buff.name, kind: "skill" }, ` ends in ${_counter[buff.key].duration} turns`);
     } else if (_counter[buff.key]) {
       // remove buff effects — subtract the exact amplified values that were
       // added at cast time (see skillUsing), not the raw base fx.value.
@@ -310,7 +294,7 @@ export const calculateBuff = (player: Player | Enemy, buffCounter: BuffCounter) 
   removed.forEach((item) => {
     player.buffStats.forEach((bs) => {
       if (bs.name === item.stat) {
-        bs.value -= item.value;
+        bs.value = _.round(bs.value - item.value, 1);
       }
     });
   });

@@ -93,6 +93,7 @@ type Skills = {
   duration: number | boolean;
   trigger: SkillTrigger;
   priority: number;
+  image?: string;
 };
 
 type BuffCounter = {

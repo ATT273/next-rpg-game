@@ -1,16 +1,22 @@
 import { MAX_LEVEL } from "@/data/classes";
-import { SkillLevel, SkillTreeNode as SkillTreeNodeType, SkillDefinition } from "@/types/player";
+import { Player, SkillLevel, SkillTreeNode as SkillTreeNodeType, SkillDefinition, Skills } from "@/types/player";
+import { calculateSkillValue } from "@/hooks/use-game";
+import { SKILL_TARGET } from "@/data/data";
 import useSkill from "@/hooks/use-skill";
 import Image from "next/image";
+import { subtractDecimal } from "@/utils";
 
 const SkillTreeNode = ({
   skill,
   skillLevelData,
+  caster,
   onItemSelect,
   onItemUndoSelect,
 }: {
   skill: SkillTreeNodeType;
   skillLevelData: SkillLevel;
+  /** Whose stats the numbers are calculated with: the real player in game, the class' base stats while creating a character */
+  caster: Player;
   onItemSelect: (key: string) => void;
   onItemUndoSelect: (key: string) => void;
 }) => {
@@ -21,13 +27,31 @@ const SkillTreeNode = ({
   // Get skill progression data for tooltip
   const progression = getSkillProgression(skill.data as unknown as SkillDefinition, currentLvl);
 
+  // Real numbers for the caster (same formula the battle uses: base + ATK/INT * amplified), not the raw amplified ratio
+  const getValues = (s: Skills) =>
+    s.effects.map((e) => {
+      const value = calculateSkillValue(e.value, s.type, caster, s.amplified ?? 1.0);
+      const base = Math.abs(e.value);
+      return {
+        stats: e.stats,
+        value,
+        base,
+        // Part that comes from the caster's ATK/INT: stat * amplified
+        bonus: subtractDecimal(value, base, 1),
+        scaling: `${s.type === "magical" ? "INT" : "ATK"} x ${s.amplified ?? 1}`,
+      };
+    });
+  const currentValues = progression.current ? getValues(progression.current) : null;
+  const nextValues = progression.next ? getValues(progression.next) : null;
+  const isAttack = skill.data.target === SKILL_TARGET.ENEMY;
+
   return (
     <div className="relative flex flex-col gap-4">
-      <div className="bg-white p-2 relative ">
+      <div className="bg-parchment p-2 relative ">
         <div
           className={`
                 relative size-16 border peer cursor-pointer
-                ${isUnlocked ? "bg-white" : "bg-gray-300"}
+                ${isUnlocked ? "bg-parchment" : "bg-stone-400"}
               `}
           onClick={() => {
             if (isUnlocked) onItemSelect(skill.key);
@@ -37,25 +61,25 @@ const SkillTreeNode = ({
             onItemUndoSelect(skill.key);
           }}
         >
-          {!isUnlocked && <div className="inset-0 absolute top-0 left-0 bg-neutral-300/50" />}
+          {!isUnlocked && <div className="inset-0 absolute top-0 left-0 bg-stone-300/50" />}
           <Image src={`/images/classes/${skill.key}.webp`} width={100} height={100} alt={skill.key} />
           {/* {skill.data.name} -{currentLvl} */}
-          <div className="absolute bottom-0 left-0 flex gap-2 justify-center items-center h-2 w-full bg-neutral-50/60">
+          <div className="absolute bottom-0 left-0 flex gap-2 justify-center items-center h-2 w-full bg-stone-50/60">
             {Array.from({ length: MAX_LEVEL }).map((_, index) => (
-              <div key={index} className={`w-2 h-1 ${currentLvl >= index + 1 ? "bg-amber-600" : "bg-gray-600"}`} />
+              <div key={index} className={`w-2 h-1 ${currentLvl >= index + 1 ? "bg-amber-800" : "bg-stone-600"}`} />
             ))}
           </div>
         </div>
-        <div className="absolute top-full left-0 mt-2 peer-hover:opacity-100 opacity-0 border border-slate-300 shadow-lg bg-white p-3 w-70 pointer-events-none rounded-md z-30">
+        <div className="absolute top-full left-0 mt-2 peer-hover:opacity-100 opacity-0 border border-stone-300 shadow-lg bg-parchment p-3 w-70 pointer-events-none rounded-md z-30">
           <p className="font-semibold mb-2">
             {skill.data.name} {currentLvl > 0 && `(Level ${currentLvl})`}
           </p>
-          <p className="text-sm text-slate-600 mb-2">{skill.data.description}</p>
+          <p className="text-sm text-stone-600 mb-2">{skill.data.description}</p>
 
           {/* Current Level Stats */}
           {progression.current && (
             <div className="text-sm space-y-1 mb-2">
-              <p className="font-semibold text-slate-700">Current Level:</p>
+              <p className="font-semibold text-stone-700">Current Level:</p>
               <p>
                 <span className="font-medium">Type:</span> {progression.current.type || "N/A"}
               </p>
@@ -65,13 +89,17 @@ const SkillTreeNode = ({
               <p>
                 <span className="font-medium">Target:</span> {progression.current.target}
               </p>
-              <p>
-                <span className="font-medium">Effects:</span>{" "}
-                {progression.current.effects.map((e) => `${e.stats}: ${e.value}`).join(", ")}
-              </p>
-              {progression.current.amplified && (
+              {isAttack ? (
                 <p>
-                  <span className="font-medium">Amplified:</span> {progression.current.amplified}
+                  <span className="font-medium">Damage:</span> {currentValues?.[0]?.value} dmg
+                  <span className="block text-xs text-stone-600">
+                    {currentValues?.[0]?.base} base + {currentValues?.[0]?.bonus} ({currentValues?.[0]?.scaling})
+                  </span>
+                </p>
+              ) : (
+                <p>
+                  <span className="font-medium">Effects:</span>{" "}
+                  {currentValues?.map((e) => `${e.stats}: +${e.value}`).join(", ")}
                 </p>
               )}
               <p>
@@ -83,32 +111,33 @@ const SkillTreeNode = ({
 
           {/* Next Level Preview */}
           {progression.hasNextLevel && progression.next && (
-            <div className="text-sm space-y-1 border-t pt-2 border-slate-200">
-              <p className="font-semibold text-green-700">Next Level ({currentLvl + 1}):</p>
-              <p className="text-green-600">
+            <div className="text-sm space-y-1 border-t pt-2 border-stone-200">
+              <p className="font-semibold text-emerald-800">Next Level ({currentLvl + 1}):</p>
+              <p className="text-emerald-800">
                 <span className="font-medium">Cost:</span> {progression.next.cost} MP
                 {progression.current && (
                   <span className="text-sm ml-1">(+{progression.next.cost - progression.current.cost})</span>
                 )}
               </p>
-              <p className="text-green-600">
-                <span className="font-medium">Effects:</span>{" "}
-                {progression.next.effects
-                  .map((e, idx) => {
-                    const diff = progression.current ? e.value - progression.current.effects[idx].value : 0;
-                    return `${e.stats}: ${e.value}${diff !== 0 ? ` (+${diff})` : ""}`;
-                  })
-                  .join(", ")}
-              </p>
-              {progression.next.amplified && (
-                <p className="text-green-600">
-                  <span className="font-medium">Amplified:</span> {progression.next.amplified}
-                  {progression.current?.amplified && (
-                    <span className="text-sm ml-1">
-                      (+
-                      {progression.next.amplified - progression.current.amplified})
-                    </span>
-                  )}
+              {isAttack ? (
+                <p className="text-emerald-800">
+                  <span className="font-medium">Damage:</span> {nextValues?.[0]?.value} dmg
+                  <span className="text-sm ml-1">
+                    (+{subtractDecimal(nextValues?.[0]?.value ?? 0, currentValues?.[0]?.value ?? 0)} dmg)
+                  </span>
+                  <span className="block text-xs">
+                    {nextValues?.[0]?.base} base + {nextValues?.[0]?.bonus} ({nextValues?.[0]?.scaling})
+                  </span>
+                </p>
+              ) : (
+                <p className="text-emerald-800">
+                  <span className="font-medium">Effects:</span>{" "}
+                  {nextValues
+                    ?.map((e, idx) => {
+                      const diff = subtractDecimal(e.value, currentValues?.[idx]?.value ?? 0);
+                      return `${e.stats}: +${e.value}${diff !== 0 ? ` (+${diff})` : ""}`;
+                    })
+                    .join(", ")}
                 </p>
               )}
             </div>
@@ -116,8 +145,8 @@ const SkillTreeNode = ({
 
           {/* Max Level Indicator */}
           {!progression.hasNextLevel && currentLvl > 0 && (
-            <div className="text-sm border-t pt-2 border-slate-200">
-              <p className="font-semibold text-amber-600">MAX LEVEL</p>
+            <div className="text-sm border-t pt-2 border-stone-200">
+              <p className="font-semibold text-amber-800">MAX LEVEL</p>
             </div>
           )}
           <div className="text-xs italic">
@@ -134,12 +163,13 @@ const SkillTreeNode = ({
                 key={child.key}
                 skill={child}
                 skillLevelData={skillLevelData}
+                caster={caster}
                 onItemSelect={onItemSelect}
                 onItemUndoSelect={onItemUndoSelect}
               />
             ))}
           </div>
-          <div className="absolute top-0 left-1/2 h-full w-px bg-slate-900 -z-10" />
+          <div className="absolute top-0 left-1/2 h-full w-px bg-stone-900 -z-10" />
         </>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { DEFAULT_BUTTON_CLASSES } from "@/constants/css.constants";
+import { buttonClass } from "@/constants/css.constants";
 import React from "react";
 
 interface Props {
@@ -21,25 +21,27 @@ const StatAdjustmentButton = ({
     <div className="flex gap-3">
       {showAdd ? (
         <button
-          className={`${DEFAULT_BUTTON_CLASSES} bg-red-500 p-1 size-8`}
+          aria-label="Add point"
+          className={buttonClass("crimson", "icon")}
           onClick={handleAddPoint}
           disabled={disabledAdd}
         >
           +
         </button>
       ) : (
-        <div className="size-8"></div>
+        <div className="size-9"></div>
       )}
       {showSub ? (
         <button
-          className={`${DEFAULT_BUTTON_CLASSES} bg-slate-400 text-black p-1 size-8`}
+          aria-label="Remove point"
+          className={buttonClass("iron", "icon")}
           onClick={handleSubtractPoint}
           disabled={disabledSub}
         >
-          -
+          −
         </button>
       ) : (
-        <div className="size-8"></div>
+        <div className="size-9"></div>
       )}
     </div>
   );

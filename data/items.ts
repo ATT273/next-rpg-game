@@ -313,7 +313,7 @@ const items: IShopItem[] = [
   },
   {
     id: 20,
-    image: "/images/items/fire_storm_tome.jpeg",
+    image: "/images/items/fire_storm_tome.webp",
     key: "fire_storm_tome",
     name: "Fire Storm Tome",
     type: "book",

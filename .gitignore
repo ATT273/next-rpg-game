@@ -39,3 +39,8 @@ next-env.d.ts
 #environment
 .env
 .env.local
+# prisma client
+/app/generated/
+
+# Others
+NOTES.md

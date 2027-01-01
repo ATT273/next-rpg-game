@@ -5,6 +5,7 @@ export interface IShop {
   id: number;
   name: string;
   quotes: string;
+  description?: string;
   image: string;
   items: IShopItem[];
 }
@@ -56,6 +57,7 @@ export interface IShopConfig {
   id: number;
   name: string;
   quotes: string;
+  description?: string;
   image: string;
   items: IShopItemConfig[];
 }

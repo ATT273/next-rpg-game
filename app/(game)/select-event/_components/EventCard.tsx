@@ -6,15 +6,20 @@ interface EventCardProps {
   image: string | StaticImageData;
   description?: string;
   handleOnClick: () => void;
+  /** Gold monster frame + parchment background; omit for the plain white card */
+  frame?: "boss" | "minion";
 }
-const EventCard = ({ title, image, description, handleOnClick }: EventCardProps) => {
+const EventCard = ({ title, image, description, handleOnClick, frame }: EventCardProps) => {
+  const cardStyle = frame
+    ? `frame-${frame} panel-bg p-5 pb-4 ${frame === "boss" ? "[--frame-w:56px]" : "[--frame-w:44px]"}`
+    : "border p-4 bg-parchment rounded-xl";
   return (
     <motion.div
       key="event-2"
       id="event-2"
       transition={{ duration: 0.3 }}
       whileHover={{ scale: 1.2, zIndex: 10 }}
-      className="relative w-full md:w-50 h-auto md:h-75 border p-4 cursor-pointer bg-white flex flex-col gap-2 items-center justify-start rounded-xl"
+      className={`relative w-full md:w-50 h-auto md:h-75 cursor-pointer flex flex-col gap-2 items-center justify-start ${cardStyle}`}
       onClick={handleOnClick}
     >
       {title && (

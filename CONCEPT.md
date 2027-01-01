@@ -407,38 +407,96 @@ Player {
 
 ---
 
-## Kế hoạch mở rộng (chưa implement)
+## Bảng màu
 
-- **Forge UI** — đã hoàn chỉnh: dialog chọn item, hold-to-forge, trừ 10G, hiển thị kết quả so sánh stat, border rarity. Còn thiếu: không loại item đã chọn khỏi danh sách chọn, slot không tự dịch chuyển khi xóa slot đầu
-- **lvlRequired enforcement** — field đã có, chưa kiểm tra khi nhặt/equip item
-- **Item consumption trong battle** — `consumeItem` đã có nhưng chưa gắn vào battle UI
-- **Score leaderboard** — Score được tính nhưng chưa hiển thị
-- **Sau khi hết Run** — hiện chỉ có màn "End of demo" tạm (link về Home), chưa có màn tổng kết run / chọn run tiếp theo
-- **Game Over screen** — mới chỉ hiển thị Score + nút Restart, chưa có thống kê chi tiết (thời gian, số enemy hạ, item đã nhặt...)
-- **Cân bằng chỉ số item** — stat hiện tại là tạm thời, cần pass balance sau khi có đủ gameplay loop
-- **Item Effect (trigger theo điều kiện)** — item không chỉ cộng stat tĩnh mà có thể mang hiệu ứng kích hoạt theo điều kiện cụ thể, ví dụ:
-  - Đầu trận (`on_battle_start`): buff/debuff ngay khi vào battle
-  - Theo chỉ số (`hp_below_x%`, `mp_above_x`, ...): kích hoạt khi stat đạt ngưỡng
-  - Theo turn (`on_turn_n`, `every_n_turns`): lặp lại theo chu kỳ
-  - Khi bị tấn công / gây damage (`on_hit`, `on_taken_damage`): phản đòn, hồi máu, né...
-  - Khi kết thúc trận (`on_battle_end`): hồi phục, cộng thêm reward
-  - Cần thiết kế: cấu trúc data effect trên `IShopItem` (loại trigger, điều kiện, hiệu ứng), engine kiểm tra & kích hoạt effect trong vòng lặp battle (`use-game.ts`)
+Rút ra từ cách dùng hiện tại trong project. Khi thêm UI mới, chọn màu theo **vai trò** bên dưới, không chọn theo cảm giác.
 
-- **Skill Trigger AI System** — nâng cấp `Skills.trigger` (`types/player.ts`) từ "dùng hết mọi skill đủ MP mỗi turn" (logic hiện tại trong `use-simulate-battle.ts`) sang AI chọn skill theo điều kiện trigger. Đã có sẵn `SKILL_TRIGGER_TYPE`, `SKILL_TYPE_PRIORITY` (`data/data.ts`) và `calculateFinalPriority` (`hooks/use-game.ts`), còn thiếu:
-  - **Classify + execute theo trigger type** — phân loại skill vào bucket theo `trigger.type` 1 lần khi bắt đầu simulate, thay vì loop-check tất cả skill mỗi turn. Tách riêng `executeOnHpBelow` / `executeOnEnemyBelow` (2 hàm khác nhau — check HP của actor sở hữu skill vs. HP đối phương) thay vì gộp chung. `executeOnHit` chỉ tính khi bị normal attack đánh trúng (không tính damage-over-time/poison tick). `executeOnXTurn`: hiện tính cố định "cứ mỗi N turn kể từ turn đầu trận" (x=2 → trigger ở turn 2, 4, 6...); lý do trigger type để là `string[]` (chưa dùng multi-type) là để dành cho việc sau này kết hợp `every_n_turn` với 1 type chính khác (`on_hp_below`/`on_enemy_below`) — ví dụ "mỗi N turn, NẾU hp dưới ngưỡng mới trigger" — nhưng chưa quyết OR/AND semantics, để sau
-  - **Priority trong 1 turn**: gom toàn bộ skill eligible (qua mọi trigger type) vào 1 danh sách, sort theo `calculateFinalPriority` giảm dần rồi thực thi tuần tự, thay vì chạy riêng lẻ từng hàm `executeOnX` độc lập. Thứ tự base priority theo type đã chốt: `on_hp_below` > `on_enemy_below` > `can_use` (các type còn lại xem `SKILL_TYPE_PRIORITY`)
-  - **Trigger counter riêng biệt** — không tái dùng `buffCounter` hiện có (nó theo dõi *hiệu lực buff*, không phải *đã từng trigger theo điều kiện reactive*). Cần 1 biến counter mới (vd `triggerCounter`) để đánh dấu skill đã trigger 1 lần trong phạm vi điều kiện còn hiệu lực, tránh spam trigger liên tục khi HP/turn vẫn thỏa điều kiện
-  - **Re-trigger khi điều kiện lặp lại** — vd `on_hp_below` trigger lúc HP thấp, sau đó HP tăng lên (do heal), rồi turn sau lại giảm xuống dưới ngưỡng: cần cho phép trigger lại (stack) thay vì khóa vĩnh viễn. Cân nhắc thêm threshold hysteresis (bắt buộc HP phải vượt lên trên ngưỡng rồi mới tính là "điều kiện mới") để tránh trigger dồn dập khi HP dao động sát biên ngưỡng
-  - ✅ **Đã hoàn thiện** (branch `feat/enemy-ai-and-player-ai-system`): `classifySkillsByTrigger`, `getOnHpBelowEligible`/`getOnEnemyBelowEligible`/`getOnHitEligible`/`getOnTurnStartEligible`/`getEveryNTurnEligible`/`getOnBattleStartEligible`/`getCanUseEligible`, `getEligibleSkills` (gom + dedupe theo priority), `updateTriggerCounter` (hysteresis qua `TriggerCounter.armed`) — tất cả trong `hooks/use-game.ts`. Bug amplify/trừ buff lệch giá trị đã fix bằng `appliedEffects` lưu trên `BuffCounter`.
+### Nền và chữ
+
+| Vai trò | Màu | Dùng ở |
+|---|---|---|
+| Nền panel mặc định (parchment) | `#d9d4c5` (`.panel-bg`, `bg-parchment`) | Panel, dialog, input, node timeline sắp tới |
+| Chữ chính trên parchment (ink) | `#2b2620` / `text-stone-900` | Nội dung trong panel |
+| Chữ phụ | `text-stone-700`, `text-stone-600` | Log cũ, mô tả |
+| Nhãn phụ | `text-stone-600` | "Type:", "Cost:" |
+| Khung con trong panel | `bg-black/5` + `border-black/20` | Stats, battle log, buff list |
+| Đường kẻ dòng | `border-black/10` | Battle log, bảng phần thưởng |
+| Lớp phủ dialog | `bg-black/40` | Backdrop (vài chỗ còn `/30`) |
+| Nền tooltip | `bg-stone-900` + `text-white` | `Tooltip` |
+
+### Kim loại và nút (`public/styles.css`, dùng qua `buttonClass`)
+
+| Vai trò | Màu | Dùng ở |
+|---|---|---|
+| Vàng sáng (nổi bật) | `#e0b95a` | Focus ring, chữ nhấn |
+| Đồng (viền) | `#a8843f`, `#b8964a` | Viền nút |
+| Chữ vàng nhạt / kem | `#e6c878`, `#f3e6c8` | Chữ trên nút tối |
+| `primary`, `iron` | `#4d4741 → #2a2623` | Hành động chính; back, cancel |
+| `secondary` | `#e8e1cd → #c8bfa4`, viền `#6b5535` | Hành động phụ |
+| `success` | `#66823f → #41562a` | Tiếp tục, xác nhận đi tiếp |
+| `danger` | `#933529 → #5c1e17` | Xóa, bỏ |
+| `crimson` | `#85303a → #5d1f27` | Submit, accept |
+
+### Màu mang ý nghĩa trong game
+
+| Ý nghĩa | Trên nền sáng | Trên nền tối |
+|---|---|---|
+| Physical damage, debuff, lỗi | `red-800` (lỗi form: `red-500`) | `red-300` |
+| Magical damage | `blue-800` | — |
+| Hồi máu, buff, tăng chỉ số | `emerald-800` | `emerald-300` |
+| Tên skill, MAX LEVEL, level skill | `amber-800` | `amber-300` |
+| Chỉ số cộng từ item | `moss` `#41562a` | — |
+| Chỉ số cộng từ buff | `plum` `#5e2750` | — |
+
+### Timeline (`TimelineItem.tsx`)
+
+| Trạng thái | Viền | Nền | Icon thường | Icon boss |
+|---|---|---|---|---|
+| Hiện tại | `#c9a24a` | `#a83a2c` | `black` | `amber-300` |
+| Đã qua | `#c9a24a` | `emerald-800` | `white` | `white` |
+| Sắp tới | `stone-500` | parchment (`.panel-bg`) | `black` | `red-800` |
+
+Shop và Forge dùng màu "icon thường". Timeline nằm trên tấm nền sắt tối (`#2a2623` 85%, viền `#a8843f`) để không bị chìm vào background của run.
+
+### Rarity (`constants/items.constants.ts — RARITY_DATA`)
+
+Chỉ dùng cho độ hiếm của item: common `gray`, uncommon `green`, rare `blue`, epic `violet`, legendary `orange`.
+
+### Quy ước chung
+
+- **Xám:** chỉ dùng `stone` (xám ấm, hợp với parchment). Không dùng `slate`, `zinc`, `gray`, `neutral`; ngoại lệ là rarity common.
+- **Xanh lá:** chỉ dùng `emerald`. `green` giữ riêng cho rarity uncommon.
+- **Nền sáng:** dùng `bg-parchment`, không dùng `bg-white`.
+- **Màu chữ trên parchment:** dùng bậc `800` để đủ tương phản và giữ tông trầm.
+
+---
+
+## Chi tiết các hệ thống đã triển khai
+
+Kế hoạch chưa làm và lỗi đã biết: xem `NOTES.md`.
+
+- **Skill Trigger AI System:**
+  - `classifySkillsByTrigger`, `getOnHpBelowEligible`/`getOnEnemyBelowEligible`/`getOnHitEligible`/`getOnTurnStartEligible`/`getEveryNTurnEligible`/`getOnBattleStartEligible`/`getCanUseEligible`, `getEligibleSkills` (gom + dedupe theo priority), `updateTriggerCounter` (hysteresis qua `TriggerCounter.armed`) — tất cả trong `hooks/use-game.ts`. Bug amplify/trừ buff lệch giá trị đã fix bằng `appliedEffects` lưu trên `BuffCounter`.
+  - Thứ tự ưu tiên trong 1 turn theo `calculateFinalPriority` (`SKILL_TYPE_PRIORITY` + `priority` của skill).
+  - Skill đang còn hiệu lực buff thì không cast lại. Buff của các skill khác nhau cộng dồn.
 
 - **Enemy AI** — engine AI (classify/eligible/priority/trigger-counter) đã được **tổng quát hóa để dùng chung cho cả Player và Enemy**, không viết riêng bản enemy:
   - `Enemy` (`types/enemy.ts`) giờ có thêm `buffStats`, `items`, `skills` giống `Player`, để tái dùng nguyên vẹn `skillUsing`/`normalAttack`/`calculateBuff`/toàn bộ hàm eligible (đều nhận `Player | Enemy` ở cả 2 vai attacker/target)
   - `normalAttack`/`skillUsing` tính bonus stat (từ `items`) và buff (từ `buffStats`) đối xứng cho cả 2 phía qua `getCombatBonusStats`/`getCombatBuffValue` (`hooks/use-game.ts`), thay vì chỉ tính cho phía nào `isPlayer()`
   - `use-simulate-battle.ts`: nhánh lượt Enemy giờ chạy đúng luồng AI như nhánh Player — `classifySkillsByTrigger(enemy.skills)` 1 lần đầu battle, `getEligibleSkills` → sort priority → thực thi tuần tự → `updateTriggerCounter`, dùng bộ đếm **riêng biệt** cho enemy (`enemyBuffCounter`, `enemyTriggerCounter`, `enemyWasHitByNormalAttack`) song song bộ đếm của player, không dùng chung state
-  - **Data hiện tại chưa có gì thay đổi**: mọi enemy trong `data/enemies.ts` đều là `skills: [], items: [], buffStats: []` — nghĩa là engine đã sẵn sàng nhưng hành vi enemy **chưa đổi** (vẫn chỉ normal attack) cho tới khi enemy nào đó được gán `skills` thực tế trong data. Việc tiếp theo (ngoài scope branch này) là thiết kế skill/data cho từng enemy (đặc biệt boss như Orc, Dragon)
+  - Skill của enemy khai trong `data/enemies.ts` theo `EnemySkillDefinition` (như skill của class, kèm `level`), chuyển sang runtime trước trận. Tiger, Orc, Dragon, King Cobra đã có skill.
 
-- **Cooldown thay cho buff-duration-lock** — đang cân nhắc bỏ logic "không cast lại skill khi buff cũ còn duration" (cơ chế hiện tại), thay bằng skill cooldown độc lập: có thể cast lại cùng skill khi hết cooldown (dù buff cũ chưa hết hạn), buff value cộng dồn, duration được refresh. Rủi ro & điều kiện cần trước khi implement:
-  - **Bug có sẵn cần fix trước**: `skillUsing` (`use-game.ts`) cộng `buff.value += amplifiedValue` (giá trị đã amplify theo ATK/INT) mỗi lần cast, nhưng `calculateBuff` khi buff hết hạn lại trừ theo `fx.value` gốc (chưa amplify) — lệch giá trị, buff không bao giờ về đúng 0. Phải fix trước khi cho phép cast lại nhiều lần, nếu không lỗi sẽ khuếch đại theo số lần cast
-  - **Cooldown/mana cost một mình không đủ chặn OP** — chỉ làm chậm tốc độ cộng dồn, không giới hạn tổng giá trị tích lũy trong 1 trận dài (`MAX_TURNS = 200`). Bắt buộc phải có thêm 1 trong 2: **refresh** (ghi đè `buff.value = amplifiedValue` thay vì cộng dồn — khuyến nghị cho reactive trigger như `on_hp_below`) hoặc **stack có giới hạn** (`maxStack`/`maxValue` field mới trong `SkillDefinition`, cap tổng value)
-  - **Cooldown nên tính độc lập với duration** — 2 trục riêng biệt: duration quyết định buff còn hiệu lực hay không, cooldown quyết định có được phép trigger lại hay không. Cooldown tính từ lúc trigger, không phụ thuộc buff đã hết hay chưa
-  - **Low-HP / glass cannon build** (máu thấp đổi lấy dmg buff lớn) — ý tưởng hay, tạm gác lại xem xét sau. Nếu làm: reward phải scale liên tục theo `%HP hiện tại` (tự giới hạn 0-100%) thay vì theo số lần trigger cộng dồn (không giới hạn); không nên cho cùng 1 build vừa có `on_hp_below` heal vừa có `on_hp_below` dmg-buff (heal sẽ liên tục kéo HP ra khỏi vùng kích hoạt dmg-buff hoặc tạo vòng lặp bơm-xả vô hạn) — 2 hướng thiết kế xung khắc, chỉ nên chọn 1 cho mỗi build/class
+- **Anti-cheat điểm (server-authoritative)** — điểm không còn cộng ở client. Mỗi nhân vật có 1 `GameSession` (bảng `rpg_game.game_session`, Prisma) với session id trong cookie httpOnly. Luồng: `startSession` (tạo nhân vật) → `pickEnemy(runConfigId, stageIndex, enemyKey)` (lời khai phải khớp con trỏ `stageCursor` do server giữ) → `reportWin()` (không tham số; điểm tra từ `data/enemies.ts`, optimistic lock chống replay/song song) → `submitScore()` (không tham số, 1 lần/nhân vật, ghi `highscore` trong transaction). Chi tiết còn lại:
+  - `MIN_BATTLE_MS = 1500` (pickEnemy → reportWin) = trận one-shot nhanh nhất: `1 event × ACTION_DELAY (700ms) + popup exit 300ms + 2 click × 200ms = 1400ms` + đệm. **Phải cập nhật khi đổi `ACTION_DELAY`/popup Ready hoặc khi auto mode rút ngắn delay**
+  - `useGameStore.score` chỉ để hiển thị, nguồn sự thật là `GameSession.score`
+
+- **UI/UX polish** — ✅ **Đã hoàn thiện** (branch `feat/high-score-system`):
+  - **[Create character]** Enter để submit tên (`NameForm` là `<form>`)
+  - **[Battle] Fix bug đòn đánh cuối:** bấm Next không còn toggle `showNextBtn` (giá trị này quyết định `actionIndex` nên toggle làm replay lại action cuối); dùng cờ `isEnding` riêng để ẩn nút
+  - **[Battle] Drop item:** dialog hiện rarity, item level / level yêu cầu, mô tả, và số slot inventory (cảnh báo khi đầy); Esc/backdrop = bỏ item
+  - **[Battle] Phần thưởng sau trận:** sau khi chọn/bỏ drop item hiện bảng Score / Gold / EXP / Item (+ báo level up). `reportWin` được gọi ngay khi thắng (không còn lúc bấm Next), có try/catch nên lỗi server không làm kẹt game
+  - **[Shop]** Left sidebar tự mở khi vào shop và đóng khi bấm Continue (vàng + inventory xem ở sidebar); thêm `description` + ảnh + quote cho Shopkeeper (`IShop.description`)
+  - **[Shop][Battle]** `CursorFollowPanel`: panel thông tin item đi theo con trỏ (portal, giữ trong viewport) — dùng ở shop và inventory sidebar
+  - **[Shop]** Border ảnh item có glow theo rarity (`RARITY_DATA.glow`)
+  - **[HUD]** `Tooltip` cho nút top bar; nút Character có badge + hiệu ứng ping khi còn skill points
+  - **[HUD]** `buttonClass(variant, size)` trong `constants/css.constants.ts` cho style nút đồng bộ (primary/secondary/success/danger/outline); nút Submit score ở game-over (trước đây thiếu) và select-event dùng chung style

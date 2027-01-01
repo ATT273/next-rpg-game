@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["rpg_game"]
+}
+
+// Tables and columns are created by SQL run in the Supabase Dashboard. This file only describes them so Prisma can query them.
+
+model GameSession {
+  id            String    @id @default(uuid()) @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  player        String
+  plClass       String    @map("class")
+  runConfigId   String    @map("run_config_id")
+  stageCursor   Int       @default(0) @map("stage_cursor")
+  runsCompleted Int       @default(0) @map("runs_completed")
+  battlesWon    Int       @default(0) @map("battles_won")
+  score         Int       @default(0)
+  pendingEnemy  String?   @map("pending_enemy")
+  pendingAt     DateTime? @map("pending_at") @db.Timestamptz(6)
+  lastWinAt     DateTime  @default(now()) @map("last_win_at") @db.Timestamptz(6)
+  submitted     Boolean   @default(false)
+  ipHash        String?   @map("ip_hash")
+
+  @@index([ipHash, createdAt], map: "game_session_ip_idx")
+  @@map("game_session")
+  @@schema("rpg_game")
+}
+
+model Highscore {
+  id        BigInt   @id @default(autoincrement())
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  player    String
+  plClass   String   @map("class")
+  score     Int
+  sessionId String?  @unique @map("session_id") @db.Uuid
+
+  @@map("highscore")
+  @@schema("rpg_game")
+}

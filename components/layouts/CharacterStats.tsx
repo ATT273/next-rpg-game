@@ -8,6 +8,7 @@ import { IShopItem } from "@/types/shop";
 import { motion } from "framer-motion";
 import { Button } from "@headlessui/react";
 import SkillTreeDialog from "../dialogs/SkillTreeDialog";
+import CursorFollowPanel from "../shared/CursorFollowPanel";
 import { buildSkillTree, getBonusStats } from "@/hooks/use-game";
 import useSkill from "@/hooks/use-skill";
 import { SkillDefinition, SkillLevel, SkillTreeNode } from "@/types/player";
@@ -21,7 +22,6 @@ const CharacterStats = () => {
   const [player, setPlayer] = useState(playerStore);
   const [hoverInfo, setHoverInfo] = useState<IShopItem | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [currentSkillTree, setCurrentSkillTree] = useState<SkillTreeNode[]>([]);
   const [skillPoints, setSkillPoints] = useState(playerStore.skillPoints);
   const [tempSkillLevelData, setTempSkillLevelData] = useState<SkillLevel>();
 
@@ -35,19 +35,11 @@ const CharacterStats = () => {
     return Object.values(classes).flatMap((cls) => cls.skills as SkillDefinition[]);
   }, []);
 
-  const skillsTree: Map<string, SkillTreeNode[]> = useMemo(() => {
-    const tree = new Map();
-    const classSkill = buildSkillTree(classes[player.plClass as keyof typeof classes].skills as SkillDefinition[]);
-    tree.set(player.plClass, classSkill);
-
-    return tree;
-  }, [classes]);
-
-  useEffect(() => {
-    if (skillsTree && skillsTree.get(player.plClass)) {
-      setCurrentSkillTree(skillsTree.get(player.plClass) || []);
-    }
-  }, []);
+  // Derived from the store's class: this component can stay mounted while a new character replaces the old one
+  const currentSkillTree: SkillTreeNode[] = useMemo(() => {
+    const playerClass = classes[playerStore.plClass as keyof typeof classes];
+    return playerClass ? buildSkillTree(playerClass.skills as SkillDefinition[]) : [];
+  }, [playerStore.plClass]);
 
   useEffect(() => {
     setPlayer(playerStore);
@@ -130,7 +122,7 @@ const CharacterStats = () => {
             </p>
             {playerStore.skillPoints > 0 && (
               <Button
-                className="rounded-sm bg-emerald-300 p-1 size-8 text-white cursor-pointer hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="rounded-sm bg-emerald-800 text-white p-1 size-8 text-white cursor-pointer hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 onClick={() => setIsOpen(true)}
                 disabled={isInBattle || !hasSkillPoints}
               >
@@ -173,17 +165,9 @@ const CharacterStats = () => {
           );
         })}
         {hoverInfo && (
-          <motion.div
-            animate={{ height: "auto", opacity: 1 }}
-            initial={{ height: "0px", opacity: 0 }}
-            exit={{ height: "auto", opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="w-full"
-          >
-            <div className="bg-white text-stone-900 p-2 rounded-lg shadow-md">
-              <ItemInfoPanel item={hoverInfo} />
-            </div>
-          </motion.div>
+          <CursorFollowPanel>
+            <ItemInfoPanel item={hoverInfo} />
+          </CursorFollowPanel>
         )}
       </div>
       <SkillTreeDialog
@@ -192,6 +176,7 @@ const CharacterStats = () => {
         skillPoints={skillPoints}
         currentSkillTree={currentSkillTree}
         skillLevelData={tempSkillLevelData!}
+        caster={playerStore}
         handleCloseSkillDialog={handleCloseSkillDialog}
         handleConfirmSkillSelection={handleConfirmSkillSelection}
         handleDecreaseLevel={handleDecreaseLevel}
@@ -205,7 +190,7 @@ export default CharacterStats;
 
 const ItemInfo = ({ item }: { item: IShopItem }) => {
   return (
-    <div className="bg-white text-stone-900 p-2 rounded-lg shadow-md">
+    <div className="bg-parchment text-stone-900 p-2 rounded-lg shadow-md">
       <p>
         <b>{item.name.toUpperCase()}</b>
       </p>
