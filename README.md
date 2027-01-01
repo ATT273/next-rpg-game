@@ -100,6 +100,9 @@ A turn-based RPG game built with Next.js, featuring character customization, aut
 ### 2026/12/19 - [Improve] UI Polish & Battle Rewards
 > Enter submits the character name; fixed the last attack replaying after pressing Next on a win; added a post-battle rewards summary (score, gold, exp, item) and richer drop item dialog; shop opens the character sidebar (gold + inventory) and shows the shopkeeper description; item info panels follow the cursor; item borders glow by rarity; top bar tooltips plus a badge when skill points are available; unified button styles via `buttonClass`
 
+### 2027/01/01 - [Fix] Version Number
+> Corrected the project version from 1.0.0 to 0.2.1 in `package.json`, `package-lock.json` and the home screen (which showed 0.0.1)
+
 ## Getting Started
 
 First, run the development server:
