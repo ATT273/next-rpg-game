@@ -1,26 +1,33 @@
 import * as _ from "lodash";
-import { BuffCounter, Player, TriggerCounter } from "@/types/player";
+import { Player, TriggerCounter } from "@/types/player";
 import { Enemy } from "@/types/enemy";
-import { SKILL_TARGET, WIN_CONDITION_STATUS } from "@/data/data";
+import { WIN_CONDITION_STATUS } from "@/data/data";
 import { BattleEvent, BattleTimeline } from "@/types/battle-timeline";
 import {
   normalAttack,
   skillUsing,
-  calculateBuff,
   winCondition,
   classifySkillsByTrigger,
   getEligibleSkills,
   updateTriggerCounter,
   calculateFinalPriority,
+  getBonusStats,
 } from "@/hooks/use-game";
+import { expireBuffs, isWaitingForBuff, tickBuffs } from "@/hooks/use-buff";
+import { applyFatigue } from "@/hooks/use-fatigue";
+import { ACTIVE_FATIGUE, FatigueConfig } from "@/constants/battle.constants";
 
 const MAX_TURNS = 200;
 
-export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): BattleTimeline => {
+export const simulateBattle = (
+  initialPlayer: Player,
+  initialEnemy: Enemy,
+  fatigueConfig: FatigueConfig = ACTIVE_FATIGUE,
+): BattleTimeline => {
   let player = _.cloneDeep(initialPlayer);
   let enemy = _.cloneDeep(initialEnemy);
-  let playerBuffCounter: BuffCounter = {};
-  let enemyBuffCounter: BuffCounter = {};
+  // Fatigue damage is a share of the HP each side brought into this battle
+  const startHp = { player: player.stats.hp, enemy: enemy.stats.hp };
   let playerTriggerCounter: TriggerCounter = {};
   let enemyTriggerCounter: TriggerCounter = {};
   // "Was the other side hit by a plain normal attack this action-phase" - feeds on_hit.
@@ -31,26 +38,37 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
   const events: BattleEvent[] = [];
   // Round counters are tracked per side (matches the per-side "Round: X" UI); their sum feeds result.totalTurns.
   const turn = { player: 0, enemy: 0 };
-  let isPlayerTurn = player.stats.spd >= enemy.stats.spd;
+  const totalSpd = (actor: Player | Enemy) => actor.stats.spd + getBonusStats(actor.items ?? []).spd;
+  let isPlayerTurn = totalSpd(player) >= totalSpd(enemy);
 
   const pushEvent = (
-    event: Omit<BattleEvent, "playerSnapshot" | "enemySnapshot" | "buffCounterSnapshot" | "enemyBuffCounterSnapshot">,
+    event: Omit<BattleEvent, "playerSnapshot" | "enemySnapshot">,
   ) => {
     events.push({
       ...event,
       playerSnapshot: _.cloneDeep(player),
       enemySnapshot: _.cloneDeep(enemy),
-      // Both counters are exposed so the battle UI can list each side's active buffs.
-      buffCounterSnapshot: _.cloneDeep(playerBuffCounter),
-      enemyBuffCounterSnapshot: _.cloneDeep(enemyBuffCounter),
     });
   };
 
   const checkWinCondition = () => winCondition(player, enemy);
 
+  /** hp/mp buffs of the side about to act. All of them share one event, so the replay stays short. */
+  const startTurn = (side: "player" | "enemy") => {
+    const tick = tickBuffs(side === "player" ? player : enemy);
+    if (!tick) return;
+    pushEvent({ turn: turn[side], actorType: side, roundActor: side, actionType: "buff-tick", ...tick });
+  };
+
   for (let i = 0; i < MAX_TURNS; i++) {
     if (isPlayerTurn) {
       turn.player += 1;
+
+      startTurn("player");
+      let winStatus = checkWinCondition();
+      if (winStatus.status !== WIN_CONDITION_STATUS.CONTINUE) {
+        return finalize(events, winStatus, turn.player + turn.enemy);
+      }
 
       const afterAtk = normalAttack(player, enemy);
       player = afterAtk.attacker as Player;
@@ -65,7 +83,7 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
         actions: afterAtk.actions,
       });
 
-      let winStatus = checkWinCondition();
+      winStatus = checkWinCondition();
       if (winStatus.status !== WIN_CONDITION_STATUS.CONTINUE) {
         return finalize(events, winStatus, turn.player + turn.enemy);
       }
@@ -90,26 +108,14 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
       const firedSkillKeys = new Set<string>();
 
       for (const { skill } of sortedEligible) {
-        // A skill whose buff is still active can't be cast again until it expires
-        if (playerBuffCounter[skill.key]) continue;
+        // A pure (de)buff skill can't be cast again while its effect is still active
+        if (isWaitingForBuff(skill, player, enemy)) continue;
         if (player.stats.mp < skill.cost) continue;
 
-        const isNewCasted = !playerBuffCounter[skill.key];
-        const afterUsingSkill = skillUsing(player, enemy, skill, isNewCasted);
+        const afterUsingSkill = skillUsing(player, enemy, skill);
         player = afterUsingSkill.attacker as Player;
         enemy = afterUsingSkill.target as Enemy;
         firedSkillKeys.add(skill.key);
-
-        if (isNewCasted && skill.target === SKILL_TARGET.SELF) {
-          playerBuffCounter = {
-            ...playerBuffCounter,
-            [skill.key]: {
-              duration: !isNaN(Number(skill.duration)) ? Number(skill.duration) : 0,
-              turnCasted: turn.player,
-              appliedEffects: afterUsingSkill.appliedEffects,
-            },
-          };
-        }
 
         pushEvent({
           turn: turn.player,
@@ -136,25 +142,15 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
         firedSkillKeys,
       );
 
-      // Tick down the enemy's own buffs at the end of the player's round (mirrors
-      // how the player's buffs tick at the end of the enemy's round below).
-      if (enemy.buffStats.length > 0) {
-        const buffResult = calculateBuff(enemy, enemyBuffCounter);
-        enemy = buffResult.player as Enemy;
-        enemyBuffCounter = buffResult.buffCounter;
-        if (buffResult.combatLog.length > 0) {
-          pushEvent({
-            turn: turn.player,
-            actorType: "enemy",
-            roundActor: "player",
-            actionType: "buff-tick",
-            combatLog: buffResult.combatLog,
-            actions: [],
-          });
-        }
-      }
+      expireBuffs(player);
     } else {
       turn.enemy += 1;
+
+      startTurn("enemy");
+      let winStatus = checkWinCondition();
+      if (winStatus.status !== WIN_CONDITION_STATUS.CONTINUE) {
+        return finalize(events, winStatus, turn.player + turn.enemy);
+      }
 
       const afterAtk = normalAttack(enemy, player);
       player = afterAtk.target as Player;
@@ -169,7 +165,7 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
         actions: afterAtk.actions,
       });
 
-      let winStatus = checkWinCondition();
+      winStatus = checkWinCondition();
       if (winStatus.status !== WIN_CONDITION_STATUS.CONTINUE) {
         return finalize(events, winStatus, turn.player + turn.enemy);
       }
@@ -192,26 +188,13 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
       const firedSkillKeys = new Set<string>();
 
       for (const { skill } of sortedEligible) {
-        // A skill whose buff is still active can't be cast again until it expires
-        if (enemyBuffCounter[skill.key]) continue;
+        if (isWaitingForBuff(skill, enemy, player)) continue;
         if (enemy.stats.mp < skill.cost) continue;
 
-        const isNewCasted = !enemyBuffCounter[skill.key];
-        const afterUsingSkill = skillUsing(enemy, player, skill, isNewCasted);
+        const afterUsingSkill = skillUsing(enemy, player, skill);
         enemy = afterUsingSkill.attacker as Enemy;
         player = afterUsingSkill.target as Player;
         firedSkillKeys.add(skill.key);
-
-        if (isNewCasted && skill.target === SKILL_TARGET.SELF) {
-          enemyBuffCounter = {
-            ...enemyBuffCounter,
-            [skill.key]: {
-              duration: !isNaN(Number(skill.duration)) ? Number(skill.duration) : 0,
-              turnCasted: turn.enemy,
-              appliedEffects: afterUsingSkill.appliedEffects,
-            },
-          };
-        }
 
         pushEvent({
           turn: turn.enemy,
@@ -238,19 +221,32 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
         firedSkillKeys,
       );
 
-      if (player.buffStats.length > 0) {
-        const buffResult = calculateBuff(player, playerBuffCounter);
-        player = buffResult.player as Player;
-        playerBuffCounter = buffResult.buffCounter;
-        if (buffResult.combatLog.length > 0) {
-          pushEvent({
-            turn: turn.enemy,
-            actorType: "player",
-            roundActor: "enemy",
-            actionType: "buff-tick",
-            combatLog: buffResult.combatLog,
-            actions: [],
-          });
+      expireBuffs(enemy);
+    }
+
+    // Sides strictly alternate, so equal counters mean a full round has just ended
+    if (turn.player === turn.enemy) {
+      const fatigue = applyFatigue(player, enemy, turn.player, startHp, fatigueConfig);
+      if (fatigue) {
+        // Same side as the last action, so the replay doesn't add a round delay before it
+        const lastActor = isPlayerTurn ? "player" : "enemy";
+        pushEvent({
+          turn: turn.player,
+          actorType: lastActor,
+          roundActor: lastActor,
+          actionType: "fatigue",
+          combatLog: [
+            `Fatigue! ${player.name} loses ${fatigue.playerDamage} HP, ${enemy.name} loses ${fatigue.enemyDamage} HP`,
+          ],
+          actions: [
+            { type: "fatigue", value: fatigue.playerDamage, source: "com", target: "player" },
+            { type: "fatigue", value: fatigue.enemyDamage, source: "player", target: "com" },
+          ],
+        });
+
+        const winStatus = checkWinCondition();
+        if (winStatus.status !== WIN_CONDITION_STATUS.CONTINUE) {
+          return finalize(events, winStatus, turn.player + turn.enemy);
         }
       }
     }
@@ -258,9 +254,11 @@ export const simulateBattle = (initialPlayer: Player, initialEnemy: Enemy): Batt
     isPlayerTurn = !isPlayerTurn;
   }
 
+  // Fatigue ends every battle long before this, so reaching it is a bug: never reward it
+  console.error("Battle exceeded MAX_TURNS", { player: player.name, enemy: enemy.key });
   return finalize(
     events,
-    { status: WIN_CONDITION_STATUS.CONTINUE, message: "Battle exceeded max turns" },
+    { status: WIN_CONDITION_STATUS.LOSE, message: "Battle exceeded max turns" },
     turn.player + turn.enemy,
   );
 };

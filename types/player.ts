@@ -1,5 +1,6 @@
 import { StaticImageData } from "next/image";
 import { IShopItem } from "./shop";
+import { BuffKey } from "@/constants/buffs.constants";
 import { extendWith } from "lodash";
 
 type Player = {
@@ -12,7 +13,7 @@ type Player = {
   levelExp: number;
   stats: Stats;
   bonusStats: BonusStats;
-  buffStats: BuffStat[];
+  activeBuffs: ActiveBuff[];
   // buffs: Record<string, number>,
   items: IInventoryItem[];
   skills: Skills[];
@@ -26,10 +27,23 @@ export interface IInventoryItem extends IShopItem {
 }
 
 // STATS
-type BuffStat = {
-  name: string;
-  value: number;
-  duration: number;
+/** A skill's own numbers for a buff of BUFFS. Value is always positive: the buff's type decides the sign. */
+type SkillBuffDefinition = {
+  key: BuffKey;
+  value: number[]; // Level 1, 2, 3
+  duration: number[]; // Level 1, 2, 3, counted in turns of the fighter holding the buff
+};
+
+/** SkillBuffDefinition at the skill's current level */
+type SkillBuff = { key: BuffKey; value: number; duration: number };
+
+/** A buff/debuff currently on a fighter */
+type ActiveBuff = {
+  key: BuffKey;
+  sourceSkillKey: string;
+  value: number; // Final value, computed from the caster's stats when cast
+  duration: number; // Turns left
+  isNew: boolean; // Cast on self during the current turn: this turn does not count
 };
 
 type Stats = {
@@ -73,7 +87,7 @@ type SkillDefinition = {
   cost: number[]; // Level 1, 2, 3
   effects: { stats: string; value: number[] }[];
   amplified?: number[];
-  duration: number[] | boolean;
+  buffs?: SkillBuffDefinition[];
   image?: string;
   trigger: SkillTrigger;
   priority: number;
@@ -90,23 +104,13 @@ type Skills = {
   cost: number;
   description: string;
   effects: { stats: string; value: number }[];
-  duration: number | boolean;
+  buffs: SkillBuff[];
   trigger: SkillTrigger;
   priority: number;
   image?: string;
 };
 
-type BuffCounter = {
-  [key: string]: {
-    duration: number;
-    turnCasted: number;
-    // Amplified values actually added to buffStats at cast time, so they can
-    // be subtracted back exactly when the buff expires (see calculateBuff).
-    appliedEffects: { stats: string; value: number }[];
-  };
-};
-
-// Tracks reactive-trigger firing state, separate from BuffCounter (which tracks
+// Tracks reactive-trigger firing state, separate from ActiveBuff (which tracks
 // buff *duration*, not "has this trigger condition fired since it last reset").
 type TriggerCounter = {
   [skillKey: string]: {
@@ -119,10 +123,14 @@ type TriggerCounter = {
   };
 };
 
+/** Value of Player.type / Enemy.type */
+type FighterSide = "player" | "com";
+
 type ActionType = {
   type: string;
   value: number;
   source: string;
+  target: FighterSide; // The side the effect is shown on
   effects?: { type: string; value: number }[]; // For multi-effect skills
 };
 
@@ -135,16 +143,19 @@ type SkillTreeNode = {
   data: SkillDefinition;
 };
 
-export type SkillLevel = Record<string, { key: string; level: number }>;
+/** fromItem: the skill was granted by an item (not learned by the character), so it leaves with that item */
+export type SkillLevel = Record<string, { key: string; level: number; fromItem?: boolean }>;
 
 export type {
   Stats,
-  BuffStat,
+  ActiveBuff,
+  SkillBuff,
+  SkillBuffDefinition,
+  FighterSide,
   Player,
   BonusStats,
   Skills,
   SkillDefinition,
-  BuffCounter,
   TriggerCounter,
   ActionType,
   SkillType,

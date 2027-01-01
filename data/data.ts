@@ -26,7 +26,7 @@ export const initialPlayer = {
     def: 0,
     spd: 0,
   },
-  buffStats: [],
+  activeBuffs: [],
   buffs: [],
   items: [],
   gold: 0,

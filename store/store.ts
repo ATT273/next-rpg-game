@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import { BonusStats, Stats, Player, BuffStat, SkillLevel } from "@/types/player";
+import { BonusStats, Stats, Player, SkillLevel } from "@/types/player";
 import { IShopItem } from "@/types/shop";
 import player_img from "@/public/images/player/player.png";
 import { initialPlayer } from "@/data/data";
@@ -19,10 +19,8 @@ interface Store {
   updateStats: (payload: Stats) => void;
   updateItems: (payload: IShopItem[]) => void;
   updateBonusStats: (payload: BonusStats) => void;
-  updateBuffStats: (payload: BuffStat[]) => void;
-  resetPlayer: () => void;
+  resetGame: () => void;
   setScore: (payload: number) => void;
-  resetScore: () => void;
   updatePlayer: (payload: Player) => void;
   selectEnemy: (key: string) => void;
   selectShop: (id: number) => void;
@@ -58,7 +56,7 @@ const useGameStore = create<Store>()((set) => ({
       def: 0,
       spd: 0,
     },
-    buffStats: [],
+    activeBuffs: [],
     items: [],
     gold: 100,
     skillPoints: 0,
@@ -76,18 +74,14 @@ const useGameStore = create<Store>()((set) => ({
   createPlayer: (payload: Player) => {
     set((state: any) => ({ ...state, player: payload }));
   },
-  resetPlayer: () => set((state: any) => ({ ...state, player: initialPlayer })),
+  // Clears everything that belongs to a run, so a new game starts from scratch
+  resetGame: () => set({ player: initialPlayer, score: 0, selectedEnemy: "", selectedShop: 0, skillLevelData: {} }),
   updateStats: (payload: Stats) => set((state: any) => ({ player: { ...state.player, stats: payload } })),
   updateBonusStats: (payload: BonusStats) =>
     set((state: any) => ({
       player: { ...state.player, bonusStats: payload },
     })),
-  updateBuffStats: (payload: BuffStat[]) =>
-    set((state: any) => ({
-      player: { ...state.player, buffStats: payload },
-    })),
   setScore: (payload: number) => set((state: any) => ({ ...state, score: state.score + payload })),
-  resetScore: () => set((state: any) => ({ ...state, score: 0 })),
   updateItems: (payload: IShopItem[]) => set((state: any) => ({ player: { ...state.player, items: payload } })),
   updatePlayer: (payload: Player) => set((state: any) => ({ player: { ...state.player, ...payload } })),
   setSkillLevelData: (payload: SkillLevel) => set((state: any) => ({ skillLevelData: payload })),

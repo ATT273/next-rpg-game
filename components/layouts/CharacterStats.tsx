@@ -9,7 +9,7 @@ import { motion } from "framer-motion";
 import { Button } from "@headlessui/react";
 import SkillTreeDialog from "../dialogs/SkillTreeDialog";
 import CursorFollowPanel from "../shared/CursorFollowPanel";
-import { buildSkillTree, getBonusStats } from "@/hooks/use-game";
+import { buildSkillTree, dropItem } from "@/hooks/use-game";
 import useSkill from "@/hooks/use-skill";
 import { SkillDefinition, SkillLevel, SkillTreeNode } from "@/types/player";
 import { classes, MAX_LEVEL } from "@/data/classes";
@@ -50,44 +50,40 @@ const CharacterStats = () => {
     setSkillPoints(playerStore.skillPoints);
   }, [playerStore.skillPoints]);
 
-  const handleDropItem = (key: string) => {
-    const _items = [...player.items].filter((item) => item.key !== key);
-    const bonusStats = getBonusStats(_items);
-    updatePlayer({ ...player, items: _items, bonusStats });
+  const handleDropItem = (instanceId: number) => {
+    const result = dropItem(player, skillLevelData, instanceId);
+    setSkillLevelData(result.skillLevelData);
+    updatePlayer(result.player);
     setHoverInfo(null);
   };
 
   const handleIncreaseLevel = (skillKey: string) => {
     if (skillPoints === 0 || !tempSkillLevelData) return;
+    if (tempSkillLevelData[skillKey].level >= MAX_LEVEL) return;
 
     setSkillPoints(skillPoints - 1);
-    const currentLvl = tempSkillLevelData[skillKey].level;
-    if (currentLvl < MAX_LEVEL) {
-      const _skillLevel = {
-        ...tempSkillLevelData,
-        [skillKey]: {
-          ...tempSkillLevelData[skillKey],
-          level: tempSkillLevelData[skillKey].level + 1,
-        },
-      };
-      setTempSkillLevelData(_skillLevel);
-    }
+    setTempSkillLevelData({
+      ...tempSkillLevelData,
+      [skillKey]: { ...tempSkillLevelData[skillKey], level: tempSkillLevelData[skillKey].level + 1 },
+    });
   };
   const handleDecreaseLevel = (skillKey: string) => {
-    if (skillPoints === player.skillPoints || !tempSkillLevelData) return;
+    if (!tempSkillLevelData) return;
+    // Only points spent since the last confirm can be taken back
+    const confirmedLevel = (key: string) => skillLevelData[key]?.level ?? 0;
+    const currentLvl = tempSkillLevelData[skillKey].level;
+    if (currentLvl <= confirmedLevel(skillKey)) return;
+    // A prerequisite can't go back to 0 while a skill learned on top of it still holds points
+    const hasPendingChild = allSkillDefs.some(
+      (def) => def.required === skillKey && (tempSkillLevelData[def.key]?.level ?? 0) > confirmedLevel(def.key),
+    );
+    if (currentLvl === 1 && hasPendingChild) return;
 
     setSkillPoints(skillPoints + 1);
-    const currentLvl = tempSkillLevelData[skillKey].level;
-    if (currentLvl > 0) {
-      const _skillLevel = {
-        ...tempSkillLevelData,
-        [skillKey]: {
-          ...tempSkillLevelData[skillKey],
-          level: tempSkillLevelData[skillKey].level - 1,
-        },
-      };
-      setTempSkillLevelData(_skillLevel);
-    }
+    setTempSkillLevelData({
+      ...tempSkillLevelData,
+      [skillKey]: { ...tempSkillLevelData[skillKey], level: currentLvl - 1 },
+    });
   };
   const handleCloseSkillDialog = () => {
     setTempSkillLevelData(skillLevelData);
@@ -157,7 +153,8 @@ const CharacterStats = () => {
               itemIndex={x}
               item={player.items[x]}
               // onItemUsed={handleUseItem}
-              onItemDropped={handleDropItem}
+              // The battle replay owns the player until Next, so a drop made now would be undone
+              onItemDropped={isInBattle ? undefined : handleDropItem}
               onHover={setHoverInfo}
             />
           ) : (
@@ -172,7 +169,6 @@ const CharacterStats = () => {
       </div>
       <SkillTreeDialog
         isOpen={isOpen}
-        setIsOpen={setIsOpen}
         skillPoints={skillPoints}
         currentSkillTree={currentSkillTree}
         skillLevelData={tempSkillLevelData!}

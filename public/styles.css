@@ -228,11 +228,9 @@ ul.item-menu li:hover {
 /* MEDIEVAL UI FRAMES (9-slice border-image) */
 /* In the components layer so Tailwind utilities (p-*, w-*, ...) can still override the defaults */
 @layer components {
-  /* Parchment paper (Divinity: Original Sin style). Falls back to the flat color until panel_bg.webp exists. */
+  /* Parchment panel, flat color (Divinity: Original Sin style) */
   .panel-bg {
     background-color: #d9d4c5;
-    background-image: url("/images/ui/panel_bg.webp");
-    background-size: 256px 256px;
     background-clip: padding-box;
     color: #2b2620;
   }
@@ -260,8 +258,6 @@ ul.item-menu li:hover {
     border-image-width: 22px;
     border-image-repeat: stretch;
     background-color: #d9d4c5;
-    background-image: url("/images/ui/panel_bg.webp");
-    background-size: 256px 256px;
     background-clip: padding-box;
     color: #2b2620;
     outline: none;
@@ -416,5 +412,79 @@ ul.item-menu li:hover {
     border-image-slice: 104;
     border-image-width: 40px;
     border-image-repeat: stretch;
+  }
+}
+
+/* ACTION EFFECTS: Sprites: 12 frames in one row, black background = transparent (screen) */
+@layer components {
+  .action-fx {
+    background-size: 1200% 100%;
+    background-repeat: no-repeat;
+    mix-blend-mode: screen;
+    opacity: 0;
+    animation: action-fx 600ms steps(12, jump-none);
+  }
+  .action-float {
+    opacity: 0;
+    text-shadow:
+      0 0 4px #000,
+      0 2px 3px #000,
+      0 0 12px rgba(0, 0, 0, 0.7);
+    animation: action-float 680ms ease-out;
+  }
+  /* On the portrait that takes damage */
+  .action-hit {
+    animation: action-hit 320ms ease-out 120ms;
+  }
+  @keyframes action-fx {
+    from {
+      background-position: 0% 0;
+      opacity: 1;
+    }
+    to {
+      background-position: 100% 0;
+      opacity: 1;
+    }
+  }
+  @keyframes action-float {
+    0% {
+      opacity: 0;
+      transform: translateY(20%) scale(0.6);
+    }
+    25% {
+      opacity: 1;
+      transform: translateY(0) scale(1.2);
+    }
+    40% {
+      transform: translateY(-10%) scale(1);
+    }
+    75% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-90%) scale(1);
+    }
+  }
+  @keyframes action-hit {
+    20% {
+      transform: translate(-6px, 2px);
+      filter: brightness(1.5) saturate(1.4);
+    }
+    45% {
+      transform: translate(5px, -2px);
+    }
+    70% {
+      transform: translate(-3px, 1px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .action-fx,
+    .action-hit {
+      animation: none;
+    }
+    .action-float {
+      animation-timing-function: step-end;
+    }
   }
 }

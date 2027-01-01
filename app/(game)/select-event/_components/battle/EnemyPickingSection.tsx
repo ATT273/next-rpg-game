@@ -35,8 +35,12 @@ const EnemyPickingSection = ({ onSelect }: Props) => {
     if (isPicking) return;
     setIsPicking(true);
     // The server records the picked enemy (checked against the stage pointer it keeps)
-    const res = await pickEnemy(RunConfig.id, currentStage, enemy.key);
-    if (!res.ok) toast.error(`Score tracking: ${res.error}`);
+    try {
+      const res = await pickEnemy(RunConfig.id, currentStage, enemy.key);
+      if (!res.ok) toast.error(`Score tracking: ${res.error}`);
+    } catch {
+      toast.error("Score tracking: server unavailable");
+    }
     selectEnemy(enemy.key);
     onSelect();
   };

@@ -7,6 +7,8 @@ const SEGMENT_COLORS = {
   physical: "text-red-800",
   magical: "text-blue-800",
   heal: "text-emerald-800",
+  buff: "text-emerald-800",
+  debuff: "text-red-800",
 };
 
 /**
