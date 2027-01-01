@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { Fragment, useEffect, useMemo } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import useGameStore, { GamePhase } from "@/store/store";
+import useAdminStore from "@/store/admin-store";
 
 // Which phase each game route requires
 const ROUTE_PHASE: Record<string, GamePhase> = {
@@ -30,6 +31,7 @@ const PHASE_ROUTE: Record<GamePhase, string> = {
 const RouteGuard = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
   const router = useRouter();
+  const screenNonce = useAdminStore((state) => state.screenNonce);
 
   const allowed = useMemo(() => {
     const required = ROUTE_PHASE[pathname];
@@ -62,7 +64,7 @@ const RouteGuard = ({ children }: { children: React.ReactNode }) => {
     };
   }, [inRun, pathname]);
 
-  return allowed ? <>{children}</> : null;
+  return allowed ? <Fragment key={screenNonce}>{children}</Fragment> : null;
 };
 
 export default RouteGuard;

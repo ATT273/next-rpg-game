@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Pirata_One, Grenze_Gotisch } from "next/font/google";
 import "@/public/styles.css";
+import AdminRoot from "@/components/admin/AdminRoot";
 const inter = Inter({ subsets: ["latin"] });
 const grenze_gotish = Grenze_Gotisch({ weight: "400", subsets: ["latin"] });
 
@@ -16,7 +17,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`w-dvw h-dvh m-0 relative ${grenze_gotish.className}`} >{children}</body>
+      <body className={`w-dvw h-dvh m-0 relative ${grenze_gotish.className}`} >
+        {children}
+        <AdminRoot />
+      </body>
     </html>
   );
 }

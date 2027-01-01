@@ -18,7 +18,9 @@ import { LogSegment } from "@/types/battle-timeline";
 import { SKILL_TARGET, SKILL_TRIGGER_TYPE, SKILL_TYPE_PRIORITY, WIN_CONDITION_STATUS } from "@/data/data";
 import { applySkillBuffs, getBuffTotal } from "@/hooks/use-buff";
 import { MAX_ITEM_LEVEL } from "@/constants/items.constants";
-import { RunConfig } from "@/data/run-config";
+import { getRunStages } from "@/store/admin-store";
+import { classes } from "@/data/classes";
+import useSkill from "@/hooks/use-skill";
 
 /** Both Player and Enemy carry items/activeBuffs, so combat math (normalAttack,
  * skillUsing) can read bonus/buff stats off either side symmetrically. */
@@ -603,27 +605,47 @@ export const validateForgeItems = ({
   return { goodToForge: true, message: "good to forge" };
 };
 
+/** Stats of an item forged up to `itemLevel`, computed from its base definition */
+export const getForgedStats = (item: IShopItem, itemLevel: number): IShopItem["stats"] => {
+  const baseItem = items.find((i) => i.key === item.key);
+  return Object.fromEntries(
+    Object.keys(item.stats).map((stat) => {
+      const base = baseItem?.stats[stat as keyof typeof baseItem.stats] ?? 1;
+      return [stat, Math.round(base * (1 + 0.25 * itemLevel)) + itemLevel];
+    }),
+  );
+};
+
+export const getAllSkillDefinitions = (): SkillDefinition[] =>
+  Object.values(classes).flatMap((cls) => cls.skills as SkillDefinition[]);
+
+/** Learns, at level 1, the skills carried by newly obtained items that the character doesn't have yet */
+export const grantItemSkills = (skills: Skills[], skillLevelData: SkillLevel, newItems: IShopItem[]) => {
+  const owned = new Set(skills.map((skill) => skill.key));
+  const newKeys = _.uniq(newItems.flatMap((item) => item.skills as string[])).filter((key) => !owned.has(key));
+
+  const updated = { ...skillLevelData };
+  newKeys.forEach((key) => {
+    updated[key] = { key, level: 1, fromItem: true };
+  });
+
+  const newDefs = getAllSkillDefinitions().filter((skill) => newKeys.includes(skill.key));
+  const { convertSkillsToRuntime } = useSkill();
+  return { skills: [...skills, ...convertSkillsToRuntime(newDefs, updated)], skillLevelData: updated };
+};
+
 export const forgeItems = (
   itemsToForge: IInventoryItem[],
   inventory: IInventoryItem[],
 ): { newInventory: IInventoryItem[]; forgedItem: IInventoryItem; message: string } => {
   const [itemA] = itemsToForge;
   const newItemLevel = itemA.itemLevel + 1;
-  const baseItem = items.find((i) => i.key === itemA.key);
-
-  const upgradedStats = Object.fromEntries(
-    Object.entries(itemA.stats).map(([stat, _value]) => {
-      const base = baseItem?.stats[stat as keyof typeof baseItem.stats] ?? 1;
-      const newStat = Math.round(base * (1 + 0.25 * newItemLevel)) + newItemLevel;
-      return [stat, newStat];
-    }),
-  ) as typeof itemA.stats;
 
   const forgedItem: IInventoryItem = {
     ...itemA,
     instanceId: new Date().getTime(),
     itemLevel: newItemLevel,
-    stats: upgradedStats,
+    stats: getForgedStats(itemA, newItemLevel),
   };
 
   const newInventory = inventory
@@ -639,8 +661,7 @@ export const forgeItems = (
 
 // Run stages
 export const getStageData = (index: number) => {
-  const stageData = RunConfig.stages[index];
-  return stageData;
+  return getRunStages()[index];
 };
 
 export const getGameEvent = getEvent;

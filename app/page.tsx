@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import useGameStore from "@/store/store";
 import { Button } from "@headlessui/react";
 import { buttonClass } from "@/constants/css.constants";
+import useAdminStore, { SANDBOX_AVAILABLE } from "@/store/admin-store";
+import { startCharacter } from "@/lib/admin/actions";
 
 export default function Home() {
   const [isContinueGame, setIsContinueGame] = useState(false);
@@ -22,8 +24,16 @@ export default function Home() {
   const navigateToCreatePlayer = () => {
     localStorage.removeItem("rpg_game");
     resetGame();
+    useAdminStore.getState().exit();
     setPhase("create");
     router.push("/create-character");
+  };
+
+  const openSandbox = () => {
+    resetGame();
+    useAdminStore.getState().exit();
+    startCharacter("knight");
+    useAdminStore.getState().set({ sandbox: true, panelOpen: true });
   };
 
   useEffect(() => {
@@ -52,6 +62,11 @@ export default function Home() {
         <Link href="/high-score">
           <Button className={buttonClass("primary", "md", "w-44")}>High scores</Button>
         </Link>
+        {SANDBOX_AVAILABLE && (
+          <Button className={buttonClass("crimson", "md", "w-44")} onClick={openSandbox}>
+            Sandbox
+          </Button>
+        )}
         {/* <a href={feedbackLink} target='_blank' className='send-feedback'>Đóng góp ý kiến</a> */}
       </div>
       <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-white text-xl">version 0.2.1</div>

@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import useShop from "@/hooks/use-shop";
 import useGameStore from "@/store/store";
 import { IShopItem } from "@/types/shop";
@@ -10,11 +10,9 @@ import { buttonClass } from "@/constants/css.constants";
 import ItemBlock from "./ItemBlock";
 import Image from "next/image";
 
-import useSkill from "@/hooks/use-skill";
-import { SkillDefinition } from "@/types/player";
-import { classes } from "@/data/classes";
+import useAdminStore from "@/store/admin-store";
 import { useRouter } from "next/navigation";
-import { getStageData, getBonusStats } from "@/hooks/use-game";
+import { getStageData, getBonusStats, grantItemSkills } from "@/hooks/use-game";
 import useTimelineStore from "@/store/timeline-store";
 import SkillProvider from "@/app/(game)/_components/SkillProvider";
 import { useUIContext } from "@/app/(game)/_components/UIProvider";
@@ -30,7 +28,6 @@ const ShopSection = () => {
   const [cart, setCart] = useState<IShopItem[]>([]);
   const [playerGold, setPlayerGold] = useState<number>(player.gold || 0);
   const { resolveShopItems, getShop, getRandomShopId } = useShop();
-  const { convertSkillsToRuntime } = useSkill();
   const { setCurrentStage, setStageData } = useTimelineStore();
   const currentStage = useTimelineStore((state) => state.currentStage);
   const { setShowLeftSidebar } = useUIContext();
@@ -41,14 +38,11 @@ const ShopSection = () => {
     return () => setShowLeftSidebar(false);
   }, []);
 
-  const allSkills = useMemo(() => {
-    const skillsArray: SkillDefinition[] = Object.values(classes).flatMap((cls) => cls.skills as SkillDefinition[]);
-    return skillsArray;
-  }, []);
-
   useEffect(() => {
-    const shopId = getRandomShopId();
-    selectShop(shopId);
+    const { forcedShopId, stages } = useAdminStore.getState();
+    // Sandbox: a chosen shop wins, then the shopId of an edited stage list
+    const stageShopId = stages ? useTimelineStore.getState().stageData?.shopId : undefined;
+    selectShop(forcedShopId ?? stageShopId ?? getRandomShopId());
   }, []);
 
   useEffect(() => {
@@ -61,7 +55,8 @@ const ShopSection = () => {
         setShopDescription(_shop.description ?? "");
         setShopImage(_shop.image);
       }
-      const randomIndexes = getRandomThree(0, allItems.length - 1);
+      const showAll = useAdminStore.getState().shopShowAll;
+      const randomIndexes = showAll ? null : getRandomThree(0, allItems.length - 1);
       setShopItems(randomIndexes ? randomIndexes.map((i) => allItems[i]) : allItems);
     }
   }, [selectedShop]);
@@ -110,22 +105,13 @@ const ShopSection = () => {
       const newItems = [...freshPlayer.items, ...createInventoryItems];
       const bonusStats = getBonusStats(newItems);
 
-      const existingSkillKeys = new Set(freshPlayer.skills.map((s) => s.key));
-      const newSkillKeys = cart.flatMap((item) => item.skills).filter((key) => !existingSkillKeys.has(key));
-
-      const updatedSkillLevelData = { ...freshSkillLevelData };
-      newSkillKeys.forEach((key) => {
-        updatedSkillLevelData[key] = { key, level: 1, fromItem: true };
-      });
-
-      const newSkillDefs = allSkills.filter((skill) => newSkillKeys.includes(skill.key));
-      const runtimeSkills = convertSkillsToRuntime(newSkillDefs, updatedSkillLevelData);
-      setSkillLevelData(updatedSkillLevelData);
+      const granted = grantItemSkills(freshPlayer.skills, freshSkillLevelData, cart);
+      setSkillLevelData(granted.skillLevelData);
       updatePlayer({
         ...freshPlayer,
         items: newItems,
         bonusStats,
-        skills: [...freshPlayer.skills, ...runtimeSkills],
+        skills: granted.skills,
         gold: freshPlayer.gold - cartValue,
       });
     }
@@ -148,7 +134,7 @@ const ShopSection = () => {
           {shopQuote && <p className="italic">&ldquo;{shopQuote}&rdquo;</p>}
           {shopDescription && <p className="text-sm text-stone-600">{shopDescription}</p>}
         </div>
-        <div className="flex flex-col md:flex-row gap-4 justify-center items-center">
+        <div className="flex flex-col md:flex-row md:flex-wrap gap-4 justify-center items-center">
           {shopItems.map((item, index) =>
             item ? (
               <ItemBlock

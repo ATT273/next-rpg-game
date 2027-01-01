@@ -8,6 +8,7 @@ import useTimelineStore from "@/store/timeline-store";
 import { toast } from "sonner";
 import { pickEnemy } from "@/app/actions/session";
 import { RunConfig } from "@/data/run-config";
+import useAdminStore from "@/store/admin-store";
 
 interface Props {
   onSelect: () => void;
@@ -35,11 +36,13 @@ const EnemyPickingSection = ({ onSelect }: Props) => {
     if (isPicking) return;
     setIsPicking(true);
     // The server records the picked enemy (checked against the stage pointer it keeps)
-    try {
-      const res = await pickEnemy(RunConfig.id, currentStage, enemy.key);
-      if (!res.ok) toast.error(`Score tracking: ${res.error}`);
-    } catch {
-      toast.error("Score tracking: server unavailable");
+    if (!useAdminStore.getState().sandbox) {
+      try {
+        const res = await pickEnemy(RunConfig.id, currentStage, enemy.key);
+        if (!res.ok) toast.error(`Score tracking: ${res.error}`);
+      } catch {
+        toast.error("Score tracking: server unavailable");
+      }
     }
     selectEnemy(enemy.key);
     onSelect();

@@ -11,6 +11,7 @@ import { getStageData } from "@/hooks/use-game";
 import { Stats } from "@/types/player";
 import { toast } from "sonner";
 import { startSession } from "@/app/actions/session";
+import useAdminStore from "@/store/admin-store";
 
 const PageContent = () => {
   const { step, creatingPlayer, handleUpdatePlayer, handlePrevStep } = useCreateCharacterContext();
@@ -20,11 +21,13 @@ const PageContent = () => {
   const handleCreatePlayer = async (finalStats: Stats) => {
     // The server creates a session to track progress and compute the score (the client never sends a score)
     // A failing server (e.g. database down) must not block the game, only the score tracking
-    try {
-      const res = await startSession(creatingPlayer.name, creatingPlayer.plClass);
-      if (!res.ok) toast.error(`Score tracking unavailable: ${res.error}`);
-    } catch {
-      toast.error("Score tracking unavailable: server unavailable");
+    if (!useAdminStore.getState().sandbox) {
+      try {
+        const res = await startSession(creatingPlayer.name, creatingPlayer.plClass);
+        if (!res.ok) toast.error(`Score tracking unavailable: ${res.error}`);
+      } catch {
+        toast.error("Score tracking unavailable: server unavailable");
+      }
     }
 
     createPlayer({ ...creatingPlayer, stats: finalStats });
