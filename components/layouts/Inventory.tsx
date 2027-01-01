@@ -1,6 +1,7 @@
 "use client";
 
 import { IShopItem } from "@/types/shop";
+import { IInventoryItem } from "@/types/player";
 import Image from "next/image";
 import React, { useState } from "react";
 import { Ellipsis } from "lucide-react";
@@ -17,9 +18,9 @@ function InventoryBlock({
   onHover,
 }: {
   itemIndex?: number;
-  item: IShopItem;
+  item: IInventoryItem;
   onItemUsed?: (itemKey: string) => void;
-  onItemDropped?: (itemKey: string) => void;
+  onItemDropped?: (instanceId: number) => void;
   onHover: (item: IShopItem | null) => void;
 }) {
   const [isShowItemMenu, setIsShowItemMenu] = useState(false);
@@ -34,7 +35,7 @@ function InventoryBlock({
 
   const handleDropItem = () => {
     setIsShowItemMenu(!isShowItemMenu);
-    if (onItemDropped) onItemDropped(item.key);
+    if (onItemDropped) onItemDropped(item.instanceId);
   };
 
   return (
@@ -71,7 +72,12 @@ function InventoryBlock({
             </li>
           )}
           <li>
-            <button type="button" className={cn(MENU_ITEM_CLASS, "hover:bg-[#933529]")} onClick={handleDropItem}>
+            <button
+              type="button"
+              className={cn(MENU_ITEM_CLASS, "hover:bg-[#933529] disabled:opacity-50 disabled:cursor-not-allowed")}
+              onClick={handleDropItem}
+              disabled={!onItemDropped}
+            >
               Drop item
             </button>
           </li>

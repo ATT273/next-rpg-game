@@ -1,13 +1,13 @@
-import { ActionType, BuffCounter, Player } from "./player";
+import { ActionType, Player } from "./player";
 import { Enemy } from "./enemy";
 import { WIN_CONDITION_STATUS } from "@/data/data";
 
 type BattleActorType = "player" | "enemy";
 
-type BattleActionType = "attack" | "skill" | "buff-tick";
+type BattleActionType = "attack" | "skill" | "buff-tick" | "fatigue";
 
 /** A piece of a battle log line. Plain strings use the normal text color; `kind` picks a highlight color. */
-type LogSegment = string | { text: string; kind: "skill" | "physical" | "magical" | "heal" };
+type LogSegment = string | { text: string; kind: "skill" | "physical" | "magical" | "heal" | "buff" | "debuff" };
 
 type BattleEvent = {
   /** Round number counted per-actor (e.g. the player's 4th round), matches the "Round: X" UI. */
@@ -19,13 +19,9 @@ type BattleEvent = {
   actionType: BattleActionType;
   skillKey?: string;
   combatLog: LogSegment[];
-  actions: (ActionType | null)[];
+  actions: ActionType[];
   playerSnapshot: Player;
   enemySnapshot: Enemy;
-  /** The player's active self-buffs (keyed by skill key) at the time of this event. */
-  buffCounterSnapshot: BuffCounter;
-  /** The enemy's active self-buffs at the time of this event. */
-  enemyBuffCounterSnapshot: BuffCounter;
 };
 
 type WinConditionStatus = (typeof WIN_CONDITION_STATUS)[keyof typeof WIN_CONDITION_STATUS];

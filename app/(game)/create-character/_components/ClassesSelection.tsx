@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { SkillLevel, SkillTreeNode as SkillTreeNodeType, Skills, Stats, SkillDefinition } from "@/types/player";
 import { buildSkillTree } from "@/hooks/use-game";
 import useSkill from "@/hooks/use-skill";
+import { getBuffDefinition } from "@/hooks/use-buff";
 import { useCreateCharacterContext, MAX_SKILL_POINTS } from "./CreateCharacterProvider";
 import BasicStats from "./BasicStats";
 import useGameStore from "@/store/store";
@@ -64,7 +65,7 @@ const ClassesSelection = ({
       ...creatingPlayer,
       stats: { ...classes[classKeys[currentSlide] as keyof typeof classes].stats },
       items: [],
-      buffStats: [],
+      activeBuffs: [],
     }),
     [creatingPlayer, currentSlide],
   );
@@ -81,6 +82,8 @@ const ClassesSelection = ({
 
   useEffect(() => {
     setTempSkillLevelData(skillLevel);
+    // Coming back from the next step remounts this screen with no skill picked, so give the point back
+    setSkillPoints(MAX_SKILL_POINTS);
   }, []);
 
   useEffect(() => {
@@ -102,37 +105,23 @@ const ClassesSelection = ({
   }, [skillsTree, currentSlide]);
 
   const handleIncreaseLevel = (key: string) => {
-    if (skillPoints === 0) return;
+    if (skillPoints === 0 || tempSkillLevelData[key].level >= MAX_LEVEL) return;
 
     setSkillPoints(skillPoints - 1);
-    const currentLvl = tempSkillLevelData[key].level;
-    if (currentLvl < MAX_LEVEL) {
-      const _skillLevel = {
-        ...tempSkillLevelData,
-        [key]: {
-          ...tempSkillLevelData[key],
-          level: tempSkillLevelData[key].level + 1,
-        },
-      };
-      setTempSkillLevelData(_skillLevel);
-    }
+    setTempSkillLevelData({
+      ...tempSkillLevelData,
+      [key]: { ...tempSkillLevelData[key], level: tempSkillLevelData[key].level + 1 },
+    });
   };
 
   const handleDecreaseLevel = (key: string) => {
-    if (skillPoints === MAX_SKILL_POINTS) return;
+    if (tempSkillLevelData[key].level <= 0) return;
 
     setSkillPoints(skillPoints + 1);
-    const currentLvl = tempSkillLevelData[key].level;
-    if (currentLvl > 0) {
-      const _skillLevel = {
-        ...tempSkillLevelData,
-        [key]: {
-          ...tempSkillLevelData[key],
-          level: tempSkillLevelData[key].level - 1,
-        },
-      };
-      setTempSkillLevelData(_skillLevel);
-    }
+    setTempSkillLevelData({
+      ...tempSkillLevelData,
+      [key]: { ...tempSkillLevelData[key], level: tempSkillLevelData[key].level - 1 },
+    });
   };
 
   const handleCloseSkillDialog = () => {
@@ -237,7 +226,12 @@ const ClassesSelection = ({
                     </p>
                     <p>
                       <span className="text-stone-600">Effects:</span>{" "}
-                      {skill.effects.map((effect) => effect.stats + ": " + effect.value).join(", ")}
+                      {[
+                        ...skill.effects.map((effect) => effect.stats + ": " + effect.value),
+                        ...skill.buffs.map(
+                          (buff) => `${getBuffDefinition(buff.key).name} ${buff.value} (${buff.duration} turns)`,
+                        ),
+                      ].join(", ")}
                     </p>
                   </div>
                 </div>
@@ -252,7 +246,6 @@ const ClassesSelection = ({
         </div>
         <SkillTreeDialog
           isOpen={isOpen}
-          setIsOpen={setIsOpen}
           skillPoints={skillPoints}
           currentSkillTree={currentSkillTree}
           skillLevelData={tempSkillLevelData}

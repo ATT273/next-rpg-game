@@ -40,7 +40,7 @@ Run hiện tại (`data/run-config.ts — RunConfig`) là 1 timeline **cố đ�
 - Bước 1: Chọn 1 trong 4 class
 - Bước 2: Phân bổ bonus stat points
 - Bước 3: Xem Skill Tree của class, chọn tên nhân vật
-- Khởi tạo player: Level 1, HP 100, MP 100, Gold 100, EXP 0
+- Khởi tạo player: Level 1, HP 100, MP 100, Gold 0, EXP 0
 - Lưu vào Zustand store → `/select-event`
 
 ### Select Event (`select-event/page.tsx`)
@@ -98,17 +98,17 @@ Có 4 class, mỗi class có base stats và skill tree riêng.
 | Skill | Type | Target | Effect | MP Cost (L1/2/3) | Amplify |
 |---|---|---|---|---|---|
 | Holy Strike | Physical | Enemy | Dmg [-10/-15/-18] | 10/15/25 | 0.1/0.2/0.35 |
-| Thick Skin | Buff | Self | DEF +3/5/8 (3 turns) | 5/10/10 | — |
-| Iron Skin *(req: Thick Skin)* | Magical | Self | DEF +5/10/15 (3 turns) | 10/15/25 | 0.1/0.3/0.5 |
-| Holy Water | Magical | Self | DEF+ATK +3/5/8 (1 turn) | 20/23/30 | 0.2/0.3/0.4 |
+| Thick Skin | Buff | Self | Defense Up 3/5/8 (3 turns) | 5/10/10 | — |
+| Iron Skin *(req: Thick Skin)* | Magical | Self | Defense Up 5/10/15 (3 turns) | 10/15/25 | 0.1/0.3/0.5 |
+| Holy Water | Magical | Self | Defense Up + Attack Up 3/5/8 (1 turn) | 20/23/30 | 0.2/0.3/0.4 |
 | Divine Sword *(req: Holy Strike)* | Physical | Enemy | Dmg [-13/-15/-20] | 15/20/30 | 0.1/0.3/0.5 |
 
 #### Warrior
 | Skill | Type | Target | Effect | MP Cost (L1/2/3) | Amplify |
 |---|---|---|---|---|---|
-| Battle Roar | Buff | Self | ATK +3/5/7 (3 turns) | 7/7/10 | — |
-| Rage *(req: Battle Roar)* | Buff | Self | ATK+SPD +5/6/10 & +3/4/5 (3 turns) | 10/15/20 | — |
-| Second Wind | Magical | Self | HP +6/7/8 (3 turns) | 10/15/17 | 0.1/0.2/0.3 |
+| Battle Roar | Buff | Self | Attack Up 3/5/7 (3 turns) | 7/7/10 | — |
+| Rage *(req: Battle Roar)* | Buff | Self | Attack Up 5/6/10 + Haste 3/4/5 (3 turns) | 10/15/20 | — |
+| Second Wind | Magical | Self | Regeneration 6/7/8 (3 turns) | 10/15/17 | 0.1/0.2/0.3 |
 | Battle Chop | Physical | Enemy | Dmg [-10/-12/-17] | 10/15/23 | 0.2/0.3/0.5 |
 | Spin to Win | Physical | Enemy | Dmg [-7/-10/-15] | 7/10/15 | 0.1/0.15/0.2 |
 
@@ -119,16 +119,16 @@ Có 4 class, mỗi class có base stats và skill tree riêng.
 | Double Backstab *(req: Backstab)* | Physical | Enemy | Dmg [-18/-19/-20] | 20/23/25 | 0.3/0.4/0.45 |
 | Cut Throat *(req: Double Backstab)* | Physical | Enemy | Dmg [-20/-25/-28] | 40/45/50 | 0.4/0.45/0.6 |
 | Ambush & Assassinate | Physical | Enemy | Dmg [-25/-27/-30] | 25/28/30 | 0.07/0.1/0.15 |
-| Poison Dagger | Magical | Enemy | Dmg [-3/-5/-7] (3 turns) | 10/15/20 | 0.1/0.15/0.2 |
+| Poison Dagger | Physical | Enemy | Poison 3/5/7 (3 turns) | 10/15/20 | 0.1/0.15/0.2 |
 
 #### Mage
 | Skill | Type | Target | Effect | MP Cost (L1/2/3) | Amplify |
 |---|---|---|---|---|---|
 | Fireball | Magical | Enemy | Dmg [-15/-16/-18] | 10/12/15 | 0.3/0.35/0.5 |
 | Ice Shard | Magical | Enemy | Dmg [-9/-10/-13] | 5/6/7 | 0.3/0.5/0.5 |
-| Divine Light | Magical | Self | HP +10/12/15 (3 turns) | 5/7/15 | 0.1/0.15/0.3 |
+| Divine Light | Magical | Self | Regeneration 10/12/15 (3 turns) | 15/20/25 | 0.1/0.15/0.3 |
 | Fire Breath *(req: Fireball)* | Magical | Enemy | Dmg [-15/-18/-20] | 10/12/15 | 0.3/0.35/0.5 |
-| Fire Storm *(req: Fire Breath)* | Magical | Enemy | Dmg [-18/-20/-25] + DoT | 30/40/50 | 0.3/0.5/0.6 |
+| Fire Storm *(req: Fire Breath)* | Magical | Enemy | Dmg [-18/-20/-25] + Burn 3/4/5 (1/2/3 turns) | 30/40/50 | 0.3/0.5/0.6 |
 
 > Skill từ book item (Fire Book → Fireball, Ice Book → Ice Shard) có thể học bởi tất cả class.
 
@@ -139,7 +139,7 @@ Có 4 class, mỗi class có base stats và skill tree riêng.
 ### Generate-Replay (không còn live turn-based)
 Battle giờ được **mô phỏng toàn bộ ngay khi vào màn hình** (`hooks/use-simulate-battle.ts — simulateBattle`), rồi **phát lại** dưới dạng animation, thay vì xử lý turn-based tương tác trực tiếp:
 - `simulateBattle(player, enemy)` chạy vòng lặp tối đa `MAX_TURNS = 200`, tạo ra `BattleTimeline = { events: BattleEvent[], result }`
-- Mỗi `BattleEvent` là 1 snapshot đầy đủ (player, enemy, buffCounter, combatLog, actions) sau 1 hành động
+- Mỗi `BattleEvent` là 1 snapshot đầy đủ (player, enemy, combatLog, actions) sau 1 hành động
 - `battle/page.tsx` lưu toàn bộ timeline này, rồi dùng 1 effect để phát lại từng event một (set state theo snapshot, chờ `ACTION_DELAY`/`ROUND_DELAY`, tăng cursor) — người chơi xem lại kết quả đã định sẵn, không còn bấm nút hành động theo lượt
 - Khi phát hết event: hiện nút "Next" cùng kết quả thắng/thua
 
@@ -150,51 +150,72 @@ Battle giờ được **mô phỏng toàn bộ ngay khi vào màn hình** (`hook
 
 ### Cấu trúc 1 Turn
 
-**Lượt Player:**
-1. **Normal Attack** (miễn phí, không tốn MP)
-2. **Lần lượt dùng tất cả skills** nếu còn đủ MP
-3. Kiểm tra Win Condition sau mỗi action
-
-**Lượt Enemy:**
-1. **Normal Attack**
-2. Giảm buff duration của player (-1 mỗi turn)
-3. Kiểm tra Win Condition
+Player và Enemy chạy cùng một thứ tự:
+1. **Hiệu ứng đầu lượt** của bên đang đi: hồi HP/MP trước, DoT sau (gộp 1 event `buff-tick`). Có thể chết trước khi hành động
+2. **Normal Attack** (miễn phí, không tốn MP)
+3. **Lần lượt dùng các skill** đủ điều kiện trigger và đủ MP
+4. Trừ 1 duration buff/debuff của bên vừa đi (buff tự cast trong lượt này chưa bị trừ)
+5. Kiểm tra Win Condition sau hiệu ứng đầu lượt và sau mỗi action
 
 ### Tính Damage
 
 **Normal Attack:**
 ```
-damage = max(0, ATK_attacker + bonus_ATK + buff_ATK - DEF_target - bonus_DEF - buff_DEF)
+damage = max(0, ATK - DEF)
+ATK = max(0, ATK_attacker + bonus_ATK + buff_ATK - debuff_ATK)
+DEF = max(0, DEF_target + bonus_DEF + buff_DEF - debuff_DEF)
 ```
 
 **Skill — Enemy target:**
 ```
 # Physical skill
-raw = |effect.value| + (player.ATK + bonus_ATK) × amplified
+raw = |effect.value| + (ATK + bonus_ATK + buff_ATK) × amplified
 
 # Magical skill
-raw = |effect.value| + (player.INT + bonus_INT) × amplified
+raw = |effect.value| + (INT + bonus_INT + buff_INT) × amplified
 
-damage = max(0, raw - enemy.DEF)
+damage = max(0, raw - DEF)
 ```
 
-**Skill — Self target (Buff):**
-- Cộng vào `player.buffStats[]` với `{ name, value, duration }`
-- Nếu effect là HP → Hồi HP ngay (capped tại maxHP)
-- Duration tính bằng turns; khi về 0 → buff hết hiệu lực
+### Buff / Debuff
+Định nghĩa ở `constants/buffs.constants.ts` (`BUFFS`), logic ở `hooks/use-buff.ts`. Skill chỉ khai `key`, `value`, `duration` trong `buffs`. Luật chi tiết: `.doc/BUFF_SPEC.md`.
+
+- Buff: Regeneration, Mana Regen, Attack Up, Defense Up, Intellect Up, Haste (SPD chỉ hiển thị).
+- Debuff: Poison, Burn, Bleed (mất HP mỗi lượt, bỏ qua DEF), Attack Down, Armor Break, Intellect Down.
+- Buff luôn lên người cast, debuff luôn lên đối thủ. Giá trị chốt lúc cast: `base + ATK/INT × amplified` (không có `amplified` thì giữ base).
+- Duration tính theo lượt của người mang. Cùng skill cast lại thì ghi đè, khác skill thì cộng dồn.
+- Skill chỉ có buff/debuff không cast lại khi hiệu ứng của nó còn.
+
+### Hiệu ứng trong trận
+Sprite và số bay chạy trên chân dung của bên chịu tác động (`ActionType.target`): `FighterPortrait` + `ActionEffect`, ánh xạ ở `hooks/use-action-effect.ts`. Chi tiết: `.doc/EFFECTS_SPEC.md`.
+
+### Fatigue
+Đảm bảo mọi trận kết thúc vì có bên về 0 HP. Config ở `constants/battle.constants.ts`, logic ở `hooks/use-fatigue.ts`.
+
+| | Easy (mặc định) | Hard (chưa có chọn độ khó) |
+|---|---|---|
+| Round đầu tiên có fatigue (quái thường / boss) | 11 / 16 | 9 / 13 |
+| % HP đầu trận mất theo stack | 2, 4, 6... | 3, 6, 9... |
+
+- Chạy ở cuối round (cả hai bên đã hành động), hai bên mất HP cùng lúc.
+- Damage tính theo **HP đầu trận** của mỗi bên, bỏ qua DEF, buff và item; không kích hoạt `on_hit`.
+- Cả hai cùng về 0: bên giữ tỉ lệ HP đầu trận cao hơn (không tính phần mất do fatigue) sống với 1 HP và thắng; bằng nhau thì player thua.
+- Chạm `MAX_TURNS` (200) là lỗi, tính là thua.
+- UI: badge dưới số Round (`FatigueBadge`), đổi màu và hiện toast cảnh báo khi còn 2 round.
 
 ### Win Condition
 | Trạng thái | Điều kiện |
 |---|---|
 | WIN | Enemy HP = 0 |
 | LOSE | Player HP = 0 |
-| CONTINUE | Cả hai còn sống |
+| CONTINUE | Cả hai còn sống (chỉ trong lúc trận đang diễn ra) |
 
 ### Battle Rewards (khi thắng)
 - `player.exp += enemy.xp`
 - `player.gold += enemy.gold`
 - `score += enemy.score`
 - Kiểm tra Level Up
+- HP/MP còn lại được giữ nguyên sang trận tiếp theo (không tự hồi, kể cả khi lên level)
 
 ---
 
@@ -202,20 +223,20 @@ damage = max(0, raw - enemy.DEF)
 
 ### Experience Curve
 ```
-XP cần để lên level N = 50 × 2^(N-1)
+XP cần để từ level N lên N+1 = 50 × 2^N
 ```
-| Level | XP cần (tích lũy) |
-|---|---|
-| 1 | 0 |
-| 2 | 50 |
-| 3 | 100 |
-| 4 | 200 |
-| 5 | 400 |
-| 6 | 800 |
+| Level | XP cần từ level trước | Tích lũy |
+|---|---|---|
+| 1 | — | 0 |
+| 2 | 100 | 100 |
+| 3 | 200 | 300 |
+| 4 | 400 | 700 |
+| 5 | 800 | 1500 |
+| 6 | 1600 | 3100 |
 
 ### Level Up
 - XP carry-over (phần dư được giữ lại)
-- +1 Skill Point mỗi lần lên cấp
+- +1 Skill Point cho mỗi cấp tăng (lên nhiều cấp một lúc thì nhận đủ)
 - Skill Point dùng để nâng cấp skill (level 1 → 2 → 3)
 
 ### Skill Level Up
@@ -233,6 +254,11 @@ XP cần để lên level N = 50 × 2^(N-1)
 - Max **6 items** cùng lúc
 - Consumable items (HP Potion) có `maxQty > 1`
 - Equipment items có `maxQty = 1`
+
+### Vứt item
+- Chỉ vứt đúng bản được chọn (`instanceId`). Không vứt được trong màn battle.
+- Skill nhận từ item mất theo khi không còn item nào cấp nó; skill point đã nâng được hoàn lại.
+- Thứ tự lượt tính cả SPD từ item.
 
 ### Duplicate Item Logic
 
@@ -393,7 +419,7 @@ Player {
   levelExp: number          // XP ngưỡng level tiếp
   stats: Stats              // HP, MP, maxHP, maxMP, ATK, DEF, SPD, INT
   bonusStats: BonusStats    // Cộng từ items
-  buffStats: BuffStat[]     // Buff đang active (từ skill)
+  activeBuffs: ActiveBuff[] // Buff/debuff đang active
   items: IShopItem[]        // Inventory max 6
   skills: Skills[]          // Skills đã unlock (runtime)
   gold: number
@@ -476,14 +502,14 @@ Chỉ dùng cho độ hiếm của item: common `gray`, uncommon `green`, rare `
 Kế hoạch chưa làm và lỗi đã biết: xem `NOTES.md`.
 
 - **Skill Trigger AI System:**
-  - `classifySkillsByTrigger`, `getOnHpBelowEligible`/`getOnEnemyBelowEligible`/`getOnHitEligible`/`getOnTurnStartEligible`/`getEveryNTurnEligible`/`getOnBattleStartEligible`/`getCanUseEligible`, `getEligibleSkills` (gom + dedupe theo priority), `updateTriggerCounter` (hysteresis qua `TriggerCounter.armed`) — tất cả trong `hooks/use-game.ts`. Bug amplify/trừ buff lệch giá trị đã fix bằng `appliedEffects` lưu trên `BuffCounter`.
+  - `classifySkillsByTrigger`, `getOnHpBelowEligible`/`getOnEnemyBelowEligible`/`getOnHitEligible`/`getOnTurnStartEligible`/`getEveryNTurnEligible`/`getOnBattleStartEligible`/`getCanUseEligible`, `getEligibleSkills` (gom + dedupe theo priority), `updateTriggerCounter` (hysteresis qua `TriggerCounter.armed`) — tất cả trong `hooks/use-game.ts`.
   - Thứ tự ưu tiên trong 1 turn theo `calculateFinalPriority` (`SKILL_TYPE_PRIORITY` + `priority` của skill).
-  - Skill đang còn hiệu lực buff thì không cast lại. Buff của các skill khác nhau cộng dồn.
+  - Skill chỉ có buff/debuff không cast lại khi hiệu ứng còn. Buff của các skill khác nhau cộng dồn.
 
 - **Enemy AI** — engine AI (classify/eligible/priority/trigger-counter) đã được **tổng quát hóa để dùng chung cho cả Player và Enemy**, không viết riêng bản enemy:
-  - `Enemy` (`types/enemy.ts`) giờ có thêm `buffStats`, `items`, `skills` giống `Player`, để tái dùng nguyên vẹn `skillUsing`/`normalAttack`/`calculateBuff`/toàn bộ hàm eligible (đều nhận `Player | Enemy` ở cả 2 vai attacker/target)
-  - `normalAttack`/`skillUsing` tính bonus stat (từ `items`) và buff (từ `buffStats`) đối xứng cho cả 2 phía qua `getCombatBonusStats`/`getCombatBuffValue` (`hooks/use-game.ts`), thay vì chỉ tính cho phía nào `isPlayer()`
-  - `use-simulate-battle.ts`: nhánh lượt Enemy giờ chạy đúng luồng AI như nhánh Player — `classifySkillsByTrigger(enemy.skills)` 1 lần đầu battle, `getEligibleSkills` → sort priority → thực thi tuần tự → `updateTriggerCounter`, dùng bộ đếm **riêng biệt** cho enemy (`enemyBuffCounter`, `enemyTriggerCounter`, `enemyWasHitByNormalAttack`) song song bộ đếm của player, không dùng chung state
+  - `Enemy` (`types/enemy.ts`) giờ có thêm `activeBuffs`, `items`, `skills` giống `Player`, để tái dùng nguyên vẹn `skillUsing`/`normalAttack`/`tickBuffs`/toàn bộ hàm eligible (đều nhận `Player | Enemy` ở cả 2 vai attacker/target)
+  - `normalAttack`/`skillUsing` tính bonus stat (từ `items`) và buff (từ `activeBuffs`) đối xứng cho cả 2 phía qua `getCombatBonusStats` (`hooks/use-game.ts`) và `getBuffTotal` (`hooks/use-buff.ts`)
+  - `use-simulate-battle.ts`: nhánh lượt Enemy giờ chạy đúng luồng AI như nhánh Player — `classifySkillsByTrigger(enemy.skills)` 1 lần đầu battle, `getEligibleSkills` → sort priority → thực thi tuần tự → `updateTriggerCounter`, dùng bộ đếm **riêng biệt** cho enemy (`enemyTriggerCounter`, `enemyWasHitByNormalAttack`) song song bộ đếm của player, không dùng chung state
   - Skill của enemy khai trong `data/enemies.ts` theo `EnemySkillDefinition` (như skill của class, kèm `level`), chuyển sang runtime trước trận. Tiger, Orc, Dragon, King Cobra đã có skill.
 
 - **Anti-cheat điểm (server-authoritative)** — điểm không còn cộng ở client. Mỗi nhân vật có 1 `GameSession` (bảng `rpg_game.game_session`, Prisma) với session id trong cookie httpOnly. Luồng: `startSession` (tạo nhân vật) → `pickEnemy(runConfigId, stageIndex, enemyKey)` (lời khai phải khớp con trỏ `stageCursor` do server giữ) → `reportWin()` (không tham số; điểm tra từ `data/enemies.ts`, optimistic lock chống replay/song song) → `submitScore()` (không tham số, 1 lần/nhân vật, ghi `highscore` trong transaction). Chi tiết còn lại:

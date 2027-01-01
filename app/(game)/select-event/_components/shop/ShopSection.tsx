@@ -115,7 +115,7 @@ const ShopSection = () => {
 
       const updatedSkillLevelData = { ...freshSkillLevelData };
       newSkillKeys.forEach((key) => {
-        updatedSkillLevelData[key] = { key, level: 1 };
+        updatedSkillLevelData[key] = { key, level: 1, fromItem: true };
       });
 
       const newSkillDefs = allSkills.filter((skill) => newSkillKeys.includes(skill.key));

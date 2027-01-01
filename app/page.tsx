@@ -12,7 +12,7 @@ import { buttonClass } from "@/constants/css.constants";
 export default function Home() {
   const [isContinueGame, setIsContinueGame] = useState(false);
   const router = useRouter();
-  const { updatePlayer, setPhase } = useGameStore();
+  const { updatePlayer, setPhase, resetGame } = useGameStore();
 
   const continueGame = () => {
     setPhase("select-event");
@@ -21,6 +21,7 @@ export default function Home() {
 
   const navigateToCreatePlayer = () => {
     localStorage.removeItem("rpg_game");
+    resetGame();
     setPhase("create");
     router.push("/create-character");
   };

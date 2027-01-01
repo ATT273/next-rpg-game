@@ -1,4 +1,4 @@
-import { BonusStats, BuffStat, IInventoryItem, SkillDefinition, Skills, Stats } from "./player";
+import { ActiveBuff, BonusStats, IInventoryItem, SkillDefinition, Skills, Stats } from "./player";
 import { ItemRarity } from "./shop";
 
 type Enemy = {
@@ -13,7 +13,7 @@ type Enemy = {
   matchLvl: number[];
   stats: Stats;
   bonusStats: BonusStats;
-  buffStats: BuffStat[];
+  activeBuffs: ActiveBuff[];
   items: IInventoryItem[];
   skills: Skills[];
   dropRarity: ItemRarity;

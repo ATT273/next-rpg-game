@@ -55,7 +55,11 @@ const StatNoBar = ({ stat, bonusStat, statKey, buffValue }: Stat) => {
     <div className="flex text-">
       <p className="font-bold">{statKey.toUpperCase()}: </p> &nbsp; {stat}
       <i className="text-moss">{bonusStat ? `(+ ${bonusStat})` : ""}</i>
-      {buffValue !== undefined && <i className="text-plum">(+ {buffValue})</i>}
+      {!!buffValue && (
+        <i className={buffValue < 0 ? "text-red-800" : "text-plum"}>
+          ({buffValue < 0 ? "-" : "+"} {Math.abs(buffValue)})
+        </i>
+      )}
     </div>
   );
 };

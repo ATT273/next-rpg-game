@@ -42,8 +42,8 @@ next-env.d.ts
 # prisma client
 /app/generated/
 
-# Others
+# Other markdown
 NOTES.md
 
-#document
+# Document
 .doc/

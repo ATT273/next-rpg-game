@@ -1,6 +1,7 @@
 import { MAX_LEVEL } from "@/data/classes";
 import { Player, SkillLevel, SkillTreeNode as SkillTreeNodeType, SkillDefinition, Skills } from "@/types/player";
 import { calculateSkillValue } from "@/hooks/use-game";
+import { getBuffDefinition } from "@/hooks/use-buff";
 import { SKILL_TARGET } from "@/data/data";
 import useSkill from "@/hooks/use-skill";
 import Image from "next/image";
@@ -44,6 +45,17 @@ const SkillTreeNode = ({
   const currentValues = progression.current ? getValues(progression.current) : null;
   const nextValues = progression.next ? getValues(progression.next) : null;
   const isAttack = skill.data.target === SKILL_TARGET.ENEMY;
+
+  // Buffs keep their base value unless the skill is amplified (damage/heal defaults to x1 instead)
+  const getBuffValues = (s: Skills) =>
+    s.buffs.map((buff) => ({
+      key: buff.key,
+      name: getBuffDefinition(buff.key).name,
+      value: calculateSkillValue(buff.value, s.type, caster, s.amplified ?? 0),
+      duration: buff.duration,
+    }));
+  const currentBuffs = progression.current ? getBuffValues(progression.current) : [];
+  const nextBuffs = progression.next ? getBuffValues(progression.next) : [];
 
   return (
     <div className="relative flex flex-col gap-4">
@@ -89,23 +101,20 @@ const SkillTreeNode = ({
               <p>
                 <span className="font-medium">Target:</span> {progression.current.target}
               </p>
-              {isAttack ? (
+              {!!currentValues?.length && (
                 <p>
-                  <span className="font-medium">Damage:</span> {currentValues?.[0]?.value} dmg
+                  <span className="font-medium">{isAttack ? "Damage:" : "Heal:"}</span> {currentValues[0].value}
+                  {isAttack ? " dmg" : " HP"}
                   <span className="block text-xs text-stone-600">
-                    {currentValues?.[0]?.base} base + {currentValues?.[0]?.bonus} ({currentValues?.[0]?.scaling})
+                    {currentValues[0].base} base + {currentValues[0].bonus} ({currentValues[0].scaling})
                   </span>
                 </p>
-              ) : (
-                <p>
-                  <span className="font-medium">Effects:</span>{" "}
-                  {currentValues?.map((e) => `${e.stats}: +${e.value}`).join(", ")}
-                </p>
               )}
-              <p>
-                <span className="font-medium">Duration:</span>{" "}
-                {progression.current.duration === false ? "Instant" : progression.current.duration}
-              </p>
+              {currentBuffs.map((buff) => (
+                <p key={buff.key}>
+                  <span className="font-medium">{buff.name}:</span> {buff.value} ({buff.duration} turns)
+                </p>
+              ))}
             </div>
           )}
 
@@ -119,27 +128,27 @@ const SkillTreeNode = ({
                   <span className="text-sm ml-1">(+{progression.next.cost - progression.current.cost})</span>
                 )}
               </p>
-              {isAttack ? (
+              {!!nextValues?.length && (
                 <p className="text-emerald-800">
-                  <span className="font-medium">Damage:</span> {nextValues?.[0]?.value} dmg
+                  <span className="font-medium">{isAttack ? "Damage:" : "Heal:"}</span> {nextValues[0].value}
+                  {isAttack ? " dmg" : " HP"}
                   <span className="text-sm ml-1">
-                    (+{subtractDecimal(nextValues?.[0]?.value ?? 0, currentValues?.[0]?.value ?? 0)} dmg)
+                    (+{subtractDecimal(nextValues[0].value, currentValues?.[0]?.value ?? 0)})
                   </span>
                   <span className="block text-xs">
-                    {nextValues?.[0]?.base} base + {nextValues?.[0]?.bonus} ({nextValues?.[0]?.scaling})
+                    {nextValues[0].base} base + {nextValues[0].bonus} ({nextValues[0].scaling})
                   </span>
                 </p>
-              ) : (
-                <p className="text-emerald-800">
-                  <span className="font-medium">Effects:</span>{" "}
-                  {nextValues
-                    ?.map((e, idx) => {
-                      const diff = subtractDecimal(e.value, currentValues?.[idx]?.value ?? 0);
-                      return `${e.stats}: +${e.value}${diff !== 0 ? ` (+${diff})` : ""}`;
-                    })
-                    .join(", ")}
-                </p>
               )}
+              {nextBuffs.map((buff, idx) => {
+                const diff = subtractDecimal(buff.value, currentBuffs[idx]?.value ?? 0);
+                return (
+                  <p key={buff.key} className="text-emerald-800">
+                    <span className="font-medium">{buff.name}:</span> {buff.value}
+                    {diff !== 0 && ` (+${diff})`} ({buff.duration} turns)
+                  </p>
+                );
+              })}
             </div>
           )}
 
