@@ -31,12 +31,11 @@ const useSkill = () => {
         value: effect.value[arrayIndex],
       })),
       amplified: skillDef.amplified?.[arrayIndex],
-      duration:
-        typeof skillDef.duration === "boolean"
-          ? skillDef.duration
-          : Array.isArray(skillDef.duration)
-          ? skillDef.duration[arrayIndex]
-          : skillDef.duration,
+      buffs: (skillDef.buffs ?? []).map((buff) => ({
+        key: buff.key,
+        value: buff.value[arrayIndex],
+        duration: buff.duration[arrayIndex],
+      })),
       trigger: skillDef.trigger,
       priority: skillDef.priority,
       image: skillDef.image,

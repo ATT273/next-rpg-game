@@ -19,8 +19,13 @@ const PageContent = () => {
   const { setCurrentStage, setStageData } = useTimelineStore();
   const handleCreatePlayer = async (finalStats: Stats) => {
     // The server creates a session to track progress and compute the score (the client never sends a score)
-    const res = await startSession(creatingPlayer.name, creatingPlayer.plClass);
-    if (!res.ok) toast.error(`Score tracking unavailable: ${res.error}`);
+    // A failing server (e.g. database down) must not block the game, only the score tracking
+    try {
+      const res = await startSession(creatingPlayer.name, creatingPlayer.plClass);
+      if (!res.ok) toast.error(`Score tracking unavailable: ${res.error}`);
+    } catch {
+      toast.error("Score tracking unavailable: server unavailable");
+    }
 
     createPlayer({ ...creatingPlayer, stats: finalStats });
     const stageData = getStageData(0);

@@ -1,29 +1,25 @@
 import { useContext } from "react";
-import Image from "next/image";
 import { BattleContext, IBattleContext } from "@/app/(game)/battle/_components/BattleProvider";
-import ActionBlock from "@/app/(game)/battle/_components/ActionBlock";
 import StatBlock from "./StatBlock";
 import BuffList from "./BuffList";
-
-const getStat = (statName: string, buffStats: { name: string; value: number; duration: number }[]) => {
-  const buff = buffStats.find((buff) => buff.name === statName);
-  return {
-    value: buff ? buff.value : 0,
-    duration: buff ? buff.duration : 0,
-  };
-};
+import FatigueBadge from "./FatigueBadge";
+import FighterPortrait from "./FighterPortrait";
+import { getBuffTotal } from "@/hooks/use-buff";
 
 const STATS_PANEL = "flex flex-1 flex-col justify-start rounded-md border border-black/20 bg-black/5 p-3 text-lg";
 
 function FighterStatsBlockMobile() {
-  const { player, enemy, actions, currentTurn, actionIndex, playerBuffs, enemyBuffs } = useContext(BattleContext) as IBattleContext;
+  const { player, enemy, currentTurn } = useContext(BattleContext) as IBattleContext;
   if (!player) return null;
 
   return (
     <div className="block md:hidden">
       {player.stats !== undefined && (
         <div className="relative flex flex-col justify-between items-stretch gap-3">
-          <div className="text-center font-bold text-3xl">Round: {currentTurn?.player}</div>
+          <div className="flex flex-col items-center gap-1">
+            <div className="font-bold text-3xl">Round: {currentTurn?.player}</div>
+            <FatigueBadge />
+          </div>
           <div className="flex gap-3">
             <div className={STATS_PANEL}>
               <StatBlock values={{ stats: player.stats, bonusStats: player.bonusStats }} statKey="hp" showBar={true} />
@@ -32,47 +28,53 @@ function FighterStatsBlockMobile() {
                 <StatBlock
                   values={{ stats: player.stats, bonusStats: player.bonusStats }}
                   statKey="atk"
-                  buffValue={getStat("atk", player.buffStats).value}
+                  buffValue={getBuffTotal(player, "atk")}
                 />
                 <StatBlock
                   values={{ stats: player.stats, bonusStats: player.bonusStats }}
                   statKey="def"
-                  buffValue={getStat("def", player.buffStats).value}
+                  buffValue={getBuffTotal(player, "def")}
                 />
                 <StatBlock
                   values={{ stats: player.stats, bonusStats: player.bonusStats }}
                   statKey="spd"
-                  buffValue={getStat("spd", player.buffStats).value}
+                  buffValue={getBuffTotal(player, "spd")}
                 />
-                <StatBlock values={{ stats: player.stats, bonusStats: player.bonusStats }} statKey="int" />
+                <StatBlock values={{ stats: player.stats, bonusStats: player.bonusStats }} statKey="int"
+                  buffValue={getBuffTotal(player, "int")}
+                />
               </div>
-              <BuffList buffs={playerBuffs} skills={player.skills} className="mt-2" />
+              <BuffList activeBuffs={player.activeBuffs} className="mt-2" />
             </div>
-            <Image className="grayscale size-28 self-start" src={player.image} width={160} height={160} alt="player_avatar" />
-          </div>
-          <div className="relative h-14">
-            <div className="absolute left-4 top-1/2 -translate-y-1/2 w-20 h-12.5">
-              {actions?.[actionIndex]?.source === "player" && (
-                <ActionBlock key={actionIndex} actions={actions[actionIndex]} />
-              )}
-            </div>
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 w-20 h-12.5">
-              {actions?.[actionIndex]?.source === "com" && (
-                <ActionBlock key={actionIndex} actions={actions[actionIndex]} />
-              )}
-            </div>
+            <FighterPortrait
+              side="player"
+              className="size-28 shrink-0 self-start"
+              imageClassName="grayscale size-28"
+              src={player.image}
+              width={160}
+              height={160}
+              alt="player_avatar"
+            />
           </div>
           <div className="flex gap-3">
-            <Image className="grayscale size-28 self-start" src={enemy.image} width={160} height={160} alt="enemy_avatar" />
+            <FighterPortrait
+              side="com"
+              className="size-28 shrink-0 self-start"
+              imageClassName="grayscale size-28"
+              src={enemy.image}
+              width={160}
+              height={160}
+              alt="enemy_avatar"
+            />
             <div className={STATS_PANEL}>
               <StatBlock values={{ stats: enemy.stats, bonusStats: enemy.bonusStats }} statKey="hp" showBar={true} />
               <StatBlock values={{ stats: enemy.stats, bonusStats: enemy.bonusStats }} statKey="mp" showBar={true} />
               <div className="stats">
-                <StatBlock values={{ stats: enemy.stats, bonusStats: enemy.bonusStats }} statKey="atk" />
-                <StatBlock values={{ stats: enemy.stats, bonusStats: enemy.bonusStats }} statKey="def" />
-                <StatBlock values={{ stats: enemy.stats, bonusStats: enemy.bonusStats }} statKey="spd" />
+                <StatBlock values={{ stats: enemy.stats, bonusStats: enemy.bonusStats }} statKey="atk" buffValue={getBuffTotal(enemy, "atk")} />
+                <StatBlock values={{ stats: enemy.stats, bonusStats: enemy.bonusStats }} statKey="def" buffValue={getBuffTotal(enemy, "def")} />
+                <StatBlock values={{ stats: enemy.stats, bonusStats: enemy.bonusStats }} statKey="spd" buffValue={getBuffTotal(enemy, "spd")} />
               </div>
-              <BuffList buffs={enemyBuffs} skills={enemy.skills} className="mt-2" />
+              <BuffList activeBuffs={enemy.activeBuffs} className="mt-2" />
             </div>
           </div>
         </div>

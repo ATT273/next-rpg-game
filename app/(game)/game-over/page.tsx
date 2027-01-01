@@ -10,8 +10,7 @@ import { submitScore } from "@/app/actions/session";
 const GameOver = () => {
   const router = useRouter();
   const score = useGameStore((state) => state.score);
-  const resetPlayer = useGameStore((state) => state.resetPlayer);
-  const resetScore = useGameStore((state) => state.resetScore);
+  const resetGame = useGameStore((state) => state.resetGame);
   const setPhase = useGameStore((state) => state.setPhase);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,8 +32,7 @@ const GameOver = () => {
 
   const handleRestart = () => {
     localStorage.removeItem("rpg_game");
-    resetPlayer();
-    resetScore();
+    resetGame();
     setPhase("menu");
     router.push("/");
   };

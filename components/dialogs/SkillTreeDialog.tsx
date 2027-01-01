@@ -12,7 +12,6 @@ interface SkillTreeDialogProps {
   skillLevelData: SkillLevel;
   /** Used to calculate the real damage/effect numbers shown in the skill tooltips */
   caster: Player;
-  setIsOpen: (open: boolean) => void;
   handleCloseSkillDialog: () => void;
   handleConfirmSkillSelection: () => void;
   handleDecreaseLevel: (key: string) => void;
@@ -25,7 +24,6 @@ const SkillTreeDialog = ({
   currentSkillTree,
   skillLevelData,
   caster,
-  setIsOpen,
   handleCloseSkillDialog,
   handleConfirmSkillSelection,
   handleIncreaseLevel,
@@ -53,7 +51,7 @@ const SkillTreeDialog = ({
   }, [currentSkillTree, skillLevel, skillLevelData, skillPoints, caster]);
 
   return (
-    <Dialog open={isOpen} onClose={() => setIsOpen(false)} className="relative z-50" as="div">
+    <Dialog open={isOpen} onClose={handleCloseSkillDialog} className="relative z-50" as="div">
       <DialogBackdrop className="fixed inset-0 bg-black/30" />
       <div className="fixed inset-0 flex w-screen items-center justify-center p-4">
         <DialogPanel className="frame-card panel-bg max-w-lg space-y-4 p-12 shadow-lg">

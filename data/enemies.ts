@@ -33,7 +33,7 @@ const enemies: EnemyDefinition[] = [
       def: 0,
       spd: 0,
     },
-    buffStats: [],
+    activeBuffs: [],
     items: [],
     skills: [
       {
@@ -42,8 +42,8 @@ const enemies: EnemyDefinition[] = [
         level: 1,
         target: SKILL_TARGET.SELF,
         cost: [10, 10, 10],
-        effects: [{ stats: "atk", value: [3, 5, 7] }],
-        duration: [3, 3, 3],
+        effects: [],
+        buffs: [{ key: "attack_up", value: [3, 5, 7], duration: [3, 3, 3] }],
         description: "It roars and calling the strength upon it body.",
         image: "/images/enemies/tiger_roar.webp",
         trigger: { type: ["on_battle_start"], threshHold: 0 },
@@ -80,7 +80,7 @@ const enemies: EnemyDefinition[] = [
       def: 0,
       spd: 0,
     },
-    buffStats: [],
+    activeBuffs: [],
     items: [],
     skills: [
       {
@@ -90,7 +90,6 @@ const enemies: EnemyDefinition[] = [
         target: SKILL_TARGET.ENEMY,
         cost: [10, 10, 10],
         effects: [{ stats: "hp", value: [5, 10, 15] }],
-        duration: false,
         description: "Smash his axe so hard. It breaks the ground.",
         image: "/images/enemies/brutal_smash.webp",
         trigger: { type: ["on_battle_start"], threshHold: 0 },
@@ -127,7 +126,7 @@ const enemies: EnemyDefinition[] = [
       def: 0,
       spd: 0,
     },
-    buffStats: [],
+    activeBuffs: [],
     items: [],
     skills: [
       {
@@ -138,7 +137,6 @@ const enemies: EnemyDefinition[] = [
         target: SKILL_TARGET.ENEMY,
         cost: [10, 10, 10],
         effects: [{ stats: "hp", value: [-30, -35, -40] }],
-        duration: false,
         description: "A wave of fire every third turn.",
         image: "/images/classes/fire_breath.webp",
         trigger: { type: ["every_n_turn"], threshHold: 3 },
@@ -175,7 +173,7 @@ const enemies: EnemyDefinition[] = [
       def: 0,
       spd: 0,
     },
-    buffStats: [],
+    activeBuffs: [],
     items: [],
     skills: [],
   },
@@ -208,7 +206,7 @@ const enemies: EnemyDefinition[] = [
       def: 0,
       spd: 0,
     },
-    buffStats: [],
+    activeBuffs: [],
     items: [],
     skills: [
       {
@@ -219,7 +217,7 @@ const enemies: EnemyDefinition[] = [
         target: SKILL_TARGET.ENEMY,
         cost: [5, 5, 5],
         effects: [{ stats: "hp", value: [-8, -10, -12] }],
-        duration: false,
+        buffs: [{ key: "poison", value: [2, 3, 4], duration: [2, 2, 2] }],
         description: "A venomous strike every other turn.",
         image: "/images/enemies/poison_fangs.webp",
         trigger: { type: ["every_n_turn"], threshHold: 2 },
@@ -256,7 +254,7 @@ const enemies: EnemyDefinition[] = [
       def: 0,
       spd: 0,
     },
-    buffStats: [],
+    activeBuffs: [],
     items: [],
     skills: [],
   },
@@ -290,7 +288,7 @@ const initialEnemies = {
     def: 0,
     spd: 0,
   },
-  buffStats: [],
+  activeBuffs: [],
   items: [],
   skills: [],
   isBoss: false,

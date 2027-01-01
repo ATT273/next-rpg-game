@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import useGameStore from "@/store/store";
 import { Enemy } from "@/types/enemy";
-import { ActionType, BuffCounter, Player } from "@/types/player";
+import { ActionType, Player } from "@/types/player";
 import PopUp from "@/components/shared/popup";
 import FighterStatsBlockPC from "./_components/FighterStatsSectionPC";
 import FighterStatsBlockMobile from "./_components/FighterStatsSectionMobile";
@@ -12,8 +12,7 @@ import { initialEnemies } from "@/data/enemies";
 import { ACTION_DELAY, ROUND_DELAY, WIN_CONDITION_STATUS } from "@/data/data";
 import {
   getEnemy,
-  calculateCurrentLvlExp,
-  calculateLvlFromExp,
+  gainExp,
   takeItem,
   getStageData,
   getBonusStats,
@@ -37,8 +36,11 @@ import { SkillDefinition } from "@/types/player";
 import { classes } from "@/data/classes";
 import { BattleTimeline, LogSegment } from "@/types/battle-timeline";
 import { reportWin } from "@/app/actions/session";
+import { ACTIVE_FATIGUE, FATIGUE_WARNING_ROUNDS } from "@/constants/battle.constants";
+import { getFatigueStatus } from "@/hooks/use-fatigue";
 
 const APP_ENV = process.env.NEXT_PUBLIC_ENVIRONMENT;
+const EFFECT_SPRITES = ["slash", "magic", "heal", "burn", "poison", "bleed", "buff", "debuff"];
 const BattleScreen = () => {
   const audioPlayer = useRef<HTMLAudioElement>(null);
 
@@ -82,12 +84,8 @@ const BattleScreen = () => {
   const [eventCursor, setEventCursor] = useState(-1);
   const [currentTurn, setCurrentTurn] = useState<{ player: number; enemy: number }>({ player: 0, enemy: 0 });
   const [isPlayerTurn, setIsPlayerTurn] = useState<boolean>();
-  const [actions, setActions] = useState<(ActionType | null)[]>([]);
-  const [playerBuffs, setPlayerBuffs] = useState<BuffCounter>({});
-  const [enemyBuffs, setEnemyBuffs] = useState<BuffCounter>({});
-  const actionIndex = useMemo(() => {
-    return !state.showNextBtn ? actions.length - 1 : -1;
-  }, [actions, state.showNextBtn]);
+  // Actions and their event index change together, so an effect never replays during the round delay
+  const [shown, setShown] = useState<{ actions: ActionType[]; index: number }>({ actions: [], index: -1 });
   const router = useRouter();
 
   useEffect(() => {
@@ -95,6 +93,13 @@ const BattleScreen = () => {
       setPlayer(playerStore);
     }
   }, [playerStore]);
+
+  // Fetch the sprites while the Ready popup is up, so the first hit isn't late
+  useEffect(() => {
+    EFFECT_SPRITES.forEach((name) => {
+      new window.Image().src = `/images/effects/${name}.webp`;
+    });
+  }, []);
 
   // Load the enemy and resolve its skill definitions before the battle.
   // The player's skills are already resolved (learned skills only) in the store.
@@ -144,16 +149,12 @@ const BattleScreen = () => {
 
       setPlayer(event.playerSnapshot);
       setEnemy(event.enemySnapshot);
-      setPlayerBuffs(event.buffCounterSnapshot);
-      setEnemyBuffs(event.enemyBuffCounterSnapshot);
       setIsPlayerTurn(event.roundActor === "player");
       setCurrentTurn((prev) => ({ ...prev, [event.roundActor]: event.turn }));
       if (event.combatLog.length > 0) {
         setState((prev) => ({ ...prev, battleLogs: [...prev.battleLogs, event.combatLog] }));
       }
-      if (event.actions.length > 0) {
-        setActions((prev) => [...prev, ...event.actions]);
-      }
+      setShown({ actions: event.actions, index: eventCursor });
 
       await delay(ACTION_DELAY);
       if (cancelled) return;
@@ -164,6 +165,16 @@ const BattleScreen = () => {
       cancelled = true;
     };
   }, [battleTimeline, eventCursor]);
+
+  // Warn once, shortly before fatigue begins. Lives here because the fighter panels are mounted twice (PC + mobile)
+  const isFatigueWarned = useRef(false);
+  const round = Math.max(currentTurn.player, currentTurn.enemy);
+  useEffect(() => {
+    const { firstRound, roundsLeft } = getFatigueStatus(round, enemy.isBoss, ACTIVE_FATIGUE);
+    if (round === 0 || roundsLeft <= 0 || roundsLeft > FATIGUE_WARNING_ROUNDS || isFatigueWarned.current) return;
+    isFatigueWarned.current = true;
+    toast.warning(`Fatigue starts at round ${firstRound}: both sides will begin losing HP`);
+  }, [round, enemy.isBoss]);
 
   const handleReady = () => {
     setState((prev) => ({
@@ -178,10 +189,9 @@ const BattleScreen = () => {
 
   const handleEndMatch = () => {
     if (isEnding) return;
-    // Don't toggle showNextBtn here: it also drives actionIndex, and flipping it would replay the last attack
     setIsEnding(true);
 
-    if (state.matchResult === WIN_CONDITION_STATUS.LOSE) {
+    if (state.matchResult !== WIN_CONDITION_STATUS.WIN) {
       setPhase("game-over");
       router.push("/game-over");
       return;
@@ -189,17 +199,15 @@ const BattleScreen = () => {
 
     const finalEnemy = battleTimeline?.events.at(-1)?.enemySnapshot ?? enemy;
     const _player = { ...player };
-    _player.buffStats = [];
-    _player.exp = player.exp + finalEnemy.xp;
+    _player.activeBuffs = [];
     _player.gold = player.gold + finalEnemy.gold;
-    if (player.exp + finalEnemy.xp >= player.levelExp) {
-      const nextLvl = calculateLvlFromExp(player.exp + finalEnemy.xp);
-      const newLevelExp = calculateCurrentLvlExp(Math.floor(nextLvl) + 1);
-      _player.level = Math.floor(nextLvl);
-      _player.exp = player.exp + finalEnemy.xp - player.levelExp;
-      _player.levelExp = newLevelExp;
-      _player.skillPoints += 1;
-      toast.success("Level up! You gained 1 skill point");
+    const progress = gainExp(player, finalEnemy.xp);
+    Object.assign(_player, progress);
+    // A big XP reward can skip several levels: one point for each of them
+    const gainedLevels = progress.level - player.level;
+    if (gainedLevels > 0) {
+      _player.skillPoints += gainedLevels;
+      toast.success(`Level up! You gained ${gainedLevels} skill ${gainedLevels === 1 ? "point" : "points"}`);
     }
 
     updatePlayer(_player);
@@ -251,7 +259,8 @@ const BattleScreen = () => {
 
   const handleTakeItem = () => {
     if (!dropItem) return;
-    const _player = { ...playerStore };
+    // The store still holds the pre-battle stats, so carry over the HP/MP left after the fight
+    const _player = { ...playerStore, stats: player.stats };
 
     const { newInventory, message, isAdded } = takeItem(dropItem, _player.items);
     if (isAdded) {
@@ -266,7 +275,7 @@ const BattleScreen = () => {
       if (newSkillKeys.length > 0) {
         const updatedSkillLevelData = { ...freshSkillLevelData };
         newSkillKeys.forEach((key) => {
-          updatedSkillLevelData[key] = { key, level: 1 };
+          updatedSkillLevelData[key] = { key, level: 1, fromItem: true };
         });
 
         const newSkillDefs = allSkills.filter((skill) => newSkillKeys.includes(skill.key));
@@ -304,7 +313,7 @@ const BattleScreen = () => {
       enemy: enemy,
       battleTimeline: battleTimeline,
       eventCursor: eventCursor,
-      actions: actions,
+      actions: shown.actions,
       battleLogs: state.battleLogs,
     };
     console.log("DEBUG INFO:", debugInfo);
@@ -312,15 +321,13 @@ const BattleScreen = () => {
   return (
     <SkillProvider>
       <BattleProvider
-        actions={actions}
-        actionIndex={actionIndex}
+        actions={shown.actions}
+        actionIndex={shown.index}
         player={player}
         enemy={enemy}
         currentTurn={currentTurn}
         isPlayerTurn={isPlayerTurn}
         battleLogs={state.battleLogs}
-        playerBuffs={playerBuffs}
-        enemyBuffs={enemyBuffs}
       >
         <div className="relative w-full h-full text-stone-900 pt-12">
           {/* <audio id='audioPlayer' ref={audioPlayer} src="/music/dungeon_theme_ost.mp3" autoPlay loop /> */}
