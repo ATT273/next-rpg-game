@@ -10,18 +10,23 @@ import { Button } from "@headlessui/react";
 import { buttonClass } from "@/constants/css.constants";
 import useAdminStore, { SANDBOX_AVAILABLE } from "@/store/admin-store";
 import { startCharacter } from "@/lib/admin/actions";
+import useAudioStore from "@/store/audio-store";
 
 export default function Home() {
   const [isContinueGame, setIsContinueGame] = useState(false);
   const router = useRouter();
   const { updatePlayer, setPhase, resetGame } = useGameStore();
 
+  const startMusic = useAudioStore((state) => state.startMusic);
+
   const continueGame = () => {
+    startMusic();
     setPhase("select-event");
     router.push("/select-event");
   };
 
   const navigateToCreatePlayer = () => {
+    startMusic();
     localStorage.removeItem("rpg_game");
     resetGame();
     useAdminStore.getState().exit();
@@ -30,6 +35,7 @@ export default function Home() {
   };
 
   const openSandbox = () => {
+    startMusic();
     resetGame();
     useAdminStore.getState().exit();
     startCharacter("knight");
