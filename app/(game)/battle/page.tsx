@@ -32,6 +32,7 @@ import DropItemDialog from "@/components/dialogs/DropItemDialog";
 import { toast } from "sonner";
 import useTimelineStore from "@/store/timeline-store";
 import useAdminStore from "@/store/admin-store";
+import { getEventSounds, playSfx, preloadSfx } from "@/lib/audio/sfx";
 import { createInventoryItem, resolveEnemy } from "@/lib/admin/actions";
 import { BattleTimeline, LogSegment } from "@/types/battle-timeline";
 import { reportWin } from "@/app/actions/session";
@@ -41,8 +42,6 @@ import { getFatigueStatus } from "@/hooks/use-fatigue";
 const APP_ENV = process.env.NEXT_PUBLIC_ENVIRONMENT;
 const EFFECT_SPRITES = ["slash", "magic", "heal", "burn", "poison", "bleed", "buff", "debuff"];
 const BattleScreen = () => {
-  const audioPlayer = useRef<HTMLAudioElement>(null);
-
   const { setCurrentStage, setStageData } = useTimelineStore();
   const currentStage = useTimelineStore((state) => state.currentStage);
 
@@ -89,11 +88,12 @@ const BattleScreen = () => {
     }
   }, [playerStore]);
 
-  // Fetch the sprites while the Ready popup is up, so the first hit isn't late
+  // Fetch the sprites and sounds while the Ready popup is up, so the first hit isn't late
   useEffect(() => {
     EFFECT_SPRITES.forEach((name) => {
       new window.Image().src = `/images/effects/${name}.webp`;
     });
+    preloadSfx();
   }, []);
 
   // Load the enemy and resolve its skill definitions before the battle.
@@ -158,6 +158,11 @@ const BattleScreen = () => {
       cancelled = true;
     };
   }, [battleTimeline, eventCursor]);
+
+  // Played here and not by the portraits, which are mounted twice (PC + mobile)
+  useEffect(() => {
+    getEventSounds(shown.actions).forEach(playSfx);
+  }, [shown]);
 
   // Sandbox: jump to the last event, which then ends the battle as usual
   useEffect(() => {
@@ -328,7 +333,6 @@ const BattleScreen = () => {
         battleLogs={state.battleLogs}
       >
         <div className="relative w-full h-full text-stone-900 pt-12">
-          {/* <audio id='audioPlayer' ref={audioPlayer} src="/music/dungeon_theme_ost.mp3" autoPlay loop /> */}
           <Image src={RunConfig.background} alt="" fill priority sizes="100vw" className="object-cover" />
           {/* Light veil so the dark battle UI stays readable on the scenery */}
           <div className="absolute inset-0 bg-white/30" />
