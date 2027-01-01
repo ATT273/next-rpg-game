@@ -14,6 +14,8 @@ import Link from "next/link";
 import { buttonClass } from "@/constants/css.constants";
 import { toast } from "sonner";
 import { submitScore } from "@/app/actions/session";
+import useAdminStore from "@/store/admin-store";
+import { getStageData } from "@/hooks/use-game";
 
 const APP_ENV = process.env.NEXT_PUBLIC_ENVIRONMENT;
 
@@ -24,6 +26,7 @@ const SelectEvents = () => {
   const { player, setPhase } = useGameStore();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const sandbox = useAdminStore((state) => state.sandbox);
 
   const mainTitle = useMemo(() => {
     if (stageData?.type == "battle") return "Choose your opponent";
@@ -33,7 +36,7 @@ const SelectEvents = () => {
   }, [stageData]);
 
   useEffect(() => {
-    const stage = RunConfig.stages[currentStage];
+    const stage = getStageData(currentStage);
     if (stage) setStageData(stage);
   }, [currentStage]);
 
@@ -91,9 +94,9 @@ const SelectEvents = () => {
         <button
           className={buttonClass("success", "md", "self-center")}
           onClick={handleSubmitScore}
-          disabled={isSubmitting || isSubmitted}
+          disabled={sandbox || isSubmitting || isSubmitted}
         >
-          {isSubmitted ? "Score submitted" : isSubmitting ? "Submitting..." : "Submit high score"}
+          {sandbox ? "Sandbox: not submitted" : isSubmitted ? "Score submitted" : isSubmitting ? "Submitting..." : "Submit high score"}
         </button>
       </div>
     );
