@@ -53,7 +53,7 @@ export default function Home() {
         </Link>
         {/* <a href={feedbackLink} target='_blank' className='send-feedback'>Đóng góp ý kiến</a> */}
       </div>
-      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-white text-xl">version 0.0.1</div>
+      <div className="absolute bottom-1 left-1/2 -translate-x-1/2 text-white text-xl">version 0.2.1</div>
     </div>
   );
 }
