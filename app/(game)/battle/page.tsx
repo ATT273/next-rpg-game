@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import useGameStore from "@/store/store";
@@ -11,7 +11,7 @@ import FighterStatsBlockMobile from "./_components/FighterStatsSectionMobile";
 import { initialEnemies } from "@/data/enemies";
 import { ACTION_DELAY, ROUND_DELAY, WIN_CONDITION_STATUS } from "@/data/data";
 import {
-  getEnemy,
+  grantItemSkills,
   gainExp,
   takeItem,
   getStageData,
@@ -31,9 +31,9 @@ import { IShopItem } from "@/types/shop";
 import DropItemDialog from "@/components/dialogs/DropItemDialog";
 import { toast } from "sonner";
 import useTimelineStore from "@/store/timeline-store";
-import useSkill from "@/hooks/use-skill";
-import { SkillDefinition } from "@/types/player";
-import { classes } from "@/data/classes";
+import useAdminStore from "@/store/admin-store";
+import { getEventSounds, playSfx, preloadSfx } from "@/lib/audio/sfx";
+import { createInventoryItem, resolveEnemy } from "@/lib/admin/actions";
 import { BattleTimeline, LogSegment } from "@/types/battle-timeline";
 import { reportWin } from "@/app/actions/session";
 import { ACTIVE_FATIGUE, FATIGUE_WARNING_ROUNDS } from "@/constants/battle.constants";
@@ -42,19 +42,13 @@ import { getFatigueStatus } from "@/hooks/use-fatigue";
 const APP_ENV = process.env.NEXT_PUBLIC_ENVIRONMENT;
 const EFFECT_SPRITES = ["slash", "magic", "heal", "burn", "poison", "bleed", "buff", "debuff"];
 const BattleScreen = () => {
-  const audioPlayer = useRef<HTMLAudioElement>(null);
-
   const { setCurrentStage, setStageData } = useTimelineStore();
   const currentStage = useTimelineStore((state) => state.currentStage);
 
   const { player: playerStore, selectedEnemy, updatePlayer, setScore, setSkillLevelData, setPhase } = useGameStore();
   const { getRandomItemByRarity } = useShop();
-  const { convertSkillsToRuntime, getSkillAtLevel } = useSkill();
-
-  const allSkills = useMemo(() => {
-    const skillsArray: SkillDefinition[] = Object.values(classes).flatMap((cls) => cls.skills as SkillDefinition[]);
-    return skillsArray;
-  }, []);
+  const skipNonce = useAdminStore((state) => state.skipNonce);
+  const initialSkipNonce = useRef(skipNonce);
 
   const [player, setPlayer] = useState<Player>(playerStore);
   const [enemy, setEnemy] = useState<Enemy>(initialEnemies);
@@ -94,22 +88,20 @@ const BattleScreen = () => {
     }
   }, [playerStore]);
 
-  // Fetch the sprites while the Ready popup is up, so the first hit isn't late
+  // Fetch the sprites and sounds while the Ready popup is up, so the first hit isn't late
   useEffect(() => {
     EFFECT_SPRITES.forEach((name) => {
       new window.Image().src = `/images/effects/${name}.webp`;
     });
+    preloadSfx();
   }, []);
 
   // Load the enemy and resolve its skill definitions before the battle.
   // The player's skills are already resolved (learned skills only) in the store.
   useEffect(() => {
     if (selectedEnemy) {
-      const definition = getEnemy(selectedEnemy);
-      if (definition) {
-        const skills = definition.skills.map((skill) => getSkillAtLevel(skill, skill.level));
-        setEnemy({ ...definition, skills });
-      }
+      const resolved = resolveEnemy(selectedEnemy);
+      if (resolved) setEnemy(resolved);
     }
   }, [selectedEnemy]);
 
@@ -142,8 +134,9 @@ const BattleScreen = () => {
     const isNewRound = previousEvent !== undefined && previousEvent.roundActor !== event.roundActor;
 
     (async () => {
+      const { battleSpeed } = useAdminStore.getState();
       if (isNewRound) {
-        await delay(ROUND_DELAY);
+        await delay(ROUND_DELAY / battleSpeed);
         if (cancelled) return;
       }
 
@@ -156,7 +149,7 @@ const BattleScreen = () => {
       }
       setShown({ actions: event.actions, index: eventCursor });
 
-      await delay(ACTION_DELAY);
+      await delay(ACTION_DELAY / battleSpeed);
       if (cancelled) return;
       setEventCursor((prev) => prev + 1);
     })();
@@ -165,6 +158,17 @@ const BattleScreen = () => {
       cancelled = true;
     };
   }, [battleTimeline, eventCursor]);
+
+  // Played here and not by the portraits, which are mounted twice (PC + mobile)
+  useEffect(() => {
+    getEventSounds(shown.actions).forEach(playSfx);
+  }, [shown]);
+
+  // Sandbox: jump to the last event, which then ends the battle as usual
+  useEffect(() => {
+    if (skipNonce === initialSkipNonce.current || !battleTimeline) return;
+    setEventCursor((prev) => Math.max(prev, battleTimeline.events.length - 1));
+  }, [skipNonce]);
 
   // Warn once, shortly before fatigue begins. Lives here because the fighter panels are mounted twice (PC + mobile)
   const isFatigueWarned = useRef(false);
@@ -224,7 +228,13 @@ const BattleScreen = () => {
   useEffect(() => {
     if (state.showNextBtn && state.matchResult === WIN_CONDITION_STATUS.WIN) {
       const finalEnemy = battleTimeline?.events.at(-1)?.enemySnapshot ?? enemy;
-      const dropItem = getRandomItemByRarity(finalEnemy.dropRarity);
+      const { sandbox, forcedDrop } = useAdminStore.getState();
+      const dropItem =
+        forcedDrop === "random"
+          ? getRandomItemByRarity(finalEnemy.dropRarity)
+          : forcedDrop === "none"
+            ? undefined
+            : createInventoryItem(forcedDrop);
       setDropItem(dropItem);
       if (dropItem) {
         setDroppedItemName(dropItem.name);
@@ -235,6 +245,12 @@ const BattleScreen = () => {
 
       // The server computes the score (from the enemy sent via pickEnemy); the client only displays the result
       (async () => {
+        // The sandbox never talks to the server: the score only lives in this browser
+        if (sandbox) {
+          setScore(finalEnemy.score);
+          setRewardScore({ gained: finalEnemy.score, counted: true });
+          return;
+        }
         try {
           const win = await reportWin();
           if (win.ok) {
@@ -268,22 +284,9 @@ const BattleScreen = () => {
       _player.bonusStats = getBonusStats(newInventory);
 
       // Grant skills carried by the item, mirroring the shop purchase flow
-      const freshSkillLevelData = useGameStore.getState().skillLevelData;
-      const existingSkillKeys = new Set(_player.skills.map((s) => s.key));
-      const newSkillKeys = dropItem.skills.filter((key) => !existingSkillKeys.has(key));
-
-      if (newSkillKeys.length > 0) {
-        const updatedSkillLevelData = { ...freshSkillLevelData };
-        newSkillKeys.forEach((key) => {
-          updatedSkillLevelData[key] = { key, level: 1, fromItem: true };
-        });
-
-        const newSkillDefs = allSkills.filter((skill) => newSkillKeys.includes(skill.key));
-        const runtimeSkills = convertSkillsToRuntime(newSkillDefs, updatedSkillLevelData);
-
-        setSkillLevelData(updatedSkillLevelData);
-        _player.skills = [..._player.skills, ...runtimeSkills];
-      }
+      const granted = grantItemSkills(_player.skills, useGameStore.getState().skillLevelData, [dropItem]);
+      setSkillLevelData(granted.skillLevelData);
+      _player.skills = granted.skills;
 
       updatePlayer(_player);
     }
@@ -330,7 +333,6 @@ const BattleScreen = () => {
         battleLogs={state.battleLogs}
       >
         <div className="relative w-full h-full text-stone-900 pt-12">
-          {/* <audio id='audioPlayer' ref={audioPlayer} src="/music/dungeon_theme_ost.mp3" autoPlay loop /> */}
           <Image src={RunConfig.background} alt="" fill priority sizes="100vw" className="object-cover" />
           {/* Light veil so the dark battle UI stays readable on the scenery */}
           <div className="absolute inset-0 bg-white/30" />

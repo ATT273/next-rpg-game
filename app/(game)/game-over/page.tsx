@@ -6,12 +6,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { submitScore } from "@/app/actions/session";
+import useAdminStore from "@/store/admin-store";
 
 const GameOver = () => {
   const router = useRouter();
   const score = useGameStore((state) => state.score);
   const resetGame = useGameStore((state) => state.resetGame);
   const setPhase = useGameStore((state) => state.setPhase);
+  const sandbox = useAdminStore((state) => state.sandbox);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedScore, setSubmittedScore] = useState<number | null>(null);
@@ -33,6 +35,7 @@ const GameOver = () => {
   const handleRestart = () => {
     localStorage.removeItem("rpg_game");
     resetGame();
+    useAdminStore.getState().exit();
     setPhase("menu");
     router.push("/");
   };
@@ -45,9 +48,9 @@ const GameOver = () => {
         <button
           className={buttonClass("success", "md", "min-w-32")}
           onClick={handleSubmit}
-          disabled={isSubmitting || submittedScore !== null}
+          disabled={sandbox || isSubmitting || submittedScore !== null}
         >
-          {submittedScore !== null ? "Score submitted" : isSubmitting ? "Submitting..." : "Submit score"}
+          {sandbox ? "Sandbox: not submitted" : submittedScore !== null ? "Score submitted" : isSubmitting ? "Submitting..." : "Submit score"}
         </button>
         <button className={buttonClass("primary", "md", "min-w-32")} onClick={handleRestart}>
           Restart
